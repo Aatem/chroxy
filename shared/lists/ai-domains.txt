@@ -1,0 +1,97 @@
+# Домены ИИ-сервисов (сгенерировано из shared/spec.json — не править вручную).
+# Направляются через отдельный стабильный узел (если включён в настройках)
+# или через общий VPN. При включённом Kill-Switch блокируются вне туннеля.
+# После редактирования этого файла нажмите «Обновить подписку».
+
+# Claude / Anthropic
+claude.ai
+claude.com
+claude.app
+claude.site
+claudeusercontent.com
+claudemcpcontent.com
+anthropic.com
+anthropic.qualtrics.com
+claude.googleapis.com
+
+# OpenAI / ChatGPT
+openai.com
+chatgpt.com
+oaistatic.com
+oaiusercontent.com
+chat.com
+sora.com
+auth0.openai.com
+
+# Google Gemini / Antigravity
+antigravity.google
+antigravity.google.com
+antigravity-unleash.goog
+daily-cloudcode-pa.googleapis.com
+cloudcode-pa.googleapis.com
+aicode.googleapis.com
+agentaicode.googleapis.com
+businessaicode.googleapis.com
+clientaicode.googleapis.com
+aiplatform.googleapis.com
+us-central1-aiplatform.googleapis.com
+codeassistclient.google
+antigravity-pa.googleapis.com
+antigravity.googleapis.com
+generativelanguage.googleapis.com
+aisandbox-pa.googleapis.com
+aida.googleapis.com
+cloudaicompanion.googleapis.com
+cloudaudit.googleapis.com
+appsgenaiserver-pa.clients.google.com
+appsgenaiserver-pa.googleapis.com
+geminiweb-pa.clients.google.com
+geller-pa.googleapis.com
+proactivebackend-pa.googleapis.com
+robinfrontend-pa.googleapis.com
+speechs3proto2-pa.googleapis.com
+labstailwind.pa.googleapis.com
+notebooklm-pa.googleapis.com
+notebooklm.googleapis.com
+antigravity-hub-auto-updater-974169037036.us-central1.run.app
+antigravity-ide-auto-updater-974169037036.us-central1.run.app
+accounts.google.com
+oauth2.googleapis.com
+oauth2.mtls.googleapis.com
+www.googleapis.com
+play.googleapis.com
+clients6.google.com
+lh3.googleusercontent.com
+gemini.google
+gemini.google.com
+gemini.gstatic.com
+aistudio.google.com
+ai.google.dev
+ai.studio
+aitestkitchen.withgoogle.com
+bard.google.com
+deepmind.com
+deepmind.google
+flow.google
+flow.google.com
+gemma.ai
+generativeai.google
+jules.google
+jules.google.com
+labs.google
+labs.google.com
+makersuite.google.com
+notebook.google
+notebook.google.com
+notebooklm.google
+notebooklm.google.com
+opal.google
+opal.google.com
+stitch.withgoogle.com
+
+# Cursor
+cursor.sh
+cursor.com
+
+# Perplexity
+perplexity.ai

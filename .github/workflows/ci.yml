@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core-and-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools (ruff, shellcheck, shfmt, gitleaks)
+        run: |
+          pip install --no-cache-dir ruff
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends shellcheck shfmt
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz | tar -xz -C /tmp gitleaks
+          sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
+
+      - name: Check SSOT spec sync
+        run: python3 build/gen-spec.py --check
+
+      - name: Lint Python and shell
+        run: |
+          ruff check .
+          ruff format --check .
+          shellcheck -S warning scripts/run-silent.sh
+          shfmt -d -i 4 -ci scripts/run-silent.sh
+
+      - name: Python builder unit tests
+        run: python3 -m unittest discover -s tests -p "test_*.py"
+
+      - name: Install sing-box (from shared/spec.json)
+        run: |
+          ver=$(python3 -c 'import json; print(json.load(open("shared/spec.json"))["sing_box_version"])')
+          curl -sSfL "https://github.com/SagerNet/sing-box/releases/download/v${ver}/sing-box-${ver}-linux-amd64.tar.gz" -o /tmp/sing-box.tar.gz
+          tar -xzf /tmp/sing-box.tar.gz -C /tmp
+          sudo install -m 0755 "/tmp/sing-box-${ver}-linux-amd64/sing-box" /usr/local/bin/sing-box
+          sing-box version
+
+      - name: Go vet and tests
+        working-directory: core
+        run: |
+          go vet ./...
+          go test -failfast -race ./...
+
+      - name: Gitleaks secret scan
+        run: gitleaks git --redact --no-banner
+
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build host chroxy-core & test macOS Swift package
+        run: |
+          core_bin=$(python3 -c 'import sys; sys.path.insert(0, "build"); from chroxy_build_lib import ensure_host_chroxy_core; print(ensure_host_chroxy_core())')
+          cd mac
+          swift build -c debug --scratch-path .build/dev --build-tests
+          CHROXY_CORE_BIN="$core_bin" swift test --skip-build --scratch-path .build/dev
+
+      - name: Validate macOS isolation
+        run: python3 build/build-mac.py --validate-only --skip-swift-build
+
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pester and PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module -Name Pester -MinimumVersion 5.6.0 -Force -Scope CurrentUser
+          Install-Module -Name PSScriptAnalyzer -MinimumVersion 1.22.0 -Force -Scope CurrentUser
+
+      - name: Validate Windows sources & run PSScriptAnalyzer
+        run: |
+          python3 build/build-win.py --validate-only
+          python3 scripts/lint-ps.py --no-cache
+
+      - name: Run Windows Pester tests with chroxy-core
+        run: |
+          core_bin=$(python3 -c 'import sys; sys.path.insert(0, "build"); from chroxy_build_lib import ensure_host_chroxy_core; print(ensure_host_chroxy_core())')
+          CHROXY_CORE_BIN="$core_bin" pwsh -NoProfile -Command "Import-Module Pester; \$cfg = New-PesterConfiguration; \$cfg.Run.Path = 'win/tests'; \$cfg.Run.Exit = \$true; \$cfg.Output.Verbosity = 'Minimal'; Invoke-Pester -Configuration \$cfg"

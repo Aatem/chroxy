@@ -1,0 +1,34 @@
+{
+  "mode": "smart",
+  "block_ads": true,
+  "strict_route": false,
+  "work_vpn_enabled": true,
+  "work_vpn_auto_host": true,
+  "work_vpn_host": "vpn1.example.com",
+  "work_vpn_pool": ["vpn1.example.com", "vpn2.example.com"],
+  "work_vpn_subnet": "10.10.0.0/16",
+  "work_vpn_check_host": "intranet.example.com",
+  "work_vpn_resolved_ips": ["192.0.2.10"],
+  "ai_separate_node": true,
+  "ai_kill_switch": true,
+  "ai_selected_node": "",
+  "ai_service_nodes": {
+    "claude": "🇳🇱 Нидерланды H2 YAML",
+    "gemini": "🇺🇸 США Reality YAML"
+  },
+  "ai_service_kill_switch": {
+    "claude": true,
+    "chatgpt": true,
+    "gemini": true,
+    "cursor": true,
+    "perplexity": false
+  },
+  "clash_secret": "test-clash-local",
+  "log_level": "warn",
+  "tun_address": "172.19.0.1/30",
+  "tun_interface": "utun198",
+  "clash_listen": "127.0.0.1:19090",
+  "dns_direct_mode": "doh",
+  "ai_dns_listen": "127.0.0.1",
+  "ai_dns_upstream_port": 16154
+}

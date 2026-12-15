@@ -1,0 +1,19 @@
+target-version = "py39"
+line-length = 120
+extend-exclude = [
+    "**/.venv",
+    "dist",
+    "mac/.build",
+]
+
+[lint]
+select = ["E", "F", "I", "W", "B", "UP", "SIM", "EXE", "S", "BLE", "PLW", "FURB"]
+ignore = [
+    "E501",   # Длинные строки в генераторах конфигов/шаблонов допустимы
+    "S101",   # assert используется в валидаторах и сборщиках
+    "S108",   # /tmp пути в локальных утилитах macOS
+    "S310",   # urllib на контролируемые https URL в локальных сборщиках
+    "S603",   # subprocess с явным списком аргументов
+    "S607",   # стандартные утилиты PATH (git, bash, swift, go, hdiutil, codesign)
+    "B904",   # raise SystemExit без from допустим в CLI
+]

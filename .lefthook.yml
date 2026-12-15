@@ -1,0 +1,70 @@
+pre-commit:
+  parallel: true
+  commands:
+    ruff:
+      glob: "*.py"
+      run: ruff check {staged_files} && ruff format --check {staged_files}
+    ty:
+      glob: "{*.py,ty.toml}"
+      run: |
+        if command -v ty >/dev/null 2>&1; then ty check build scripts tests;
+        elif command -v uvx >/dev/null 2>&1; then uvx --offline ty check build scripts tests; fi
+    test-py:
+      glob: "{tests/**,build/**,scripts/**}"
+      run: just test-py
+    shellcheck:
+      glob: "{*.sh,scripts/*.sh}"
+      run: |
+        bash -euo pipefail -c '
+          sh_files=()
+          for f in "$@"; do
+            [ -f "$f" ] || continue
+            sh_files+=("$f")
+          done
+          if [ "${#sh_files[@]}" -gt 0 ]; then
+            shellcheck -S warning "${sh_files[@]}"
+            shfmt -d -i 4 -ci "${sh_files[@]}"
+          fi
+        ' _ {staged_files}
+    win-validate:
+      glob: "{win,shared}/**"
+      run: python3 build/build-win.py --validate-only
+    ps-lint:
+      glob: "win/scripts/*.ps1"
+      run: python3 scripts/lint-ps.py {staged_files}
+    mac-validate:
+      glob: "{mac,shared}/**"
+      run: python3 build/build-mac.py --validate-only
+    swift-lint:
+      glob: "mac/**/*.swift"
+      run: |
+        bash -euo pipefail -c '
+          files=()
+          for f in "$@"; do
+            [ -f "$f" ] || continue
+            [[ "$(basename "$f")" == "GeneratedSpec.swift" ]] && continue
+            files+=("$f")
+          done
+          if [ "${#files[@]}" -gt 0 ]; then
+            swift format lint --configuration mac/.swift-format --strict "${files[@]}"
+          fi
+        ' _ {staged_files}
+    core-test:
+      glob: "core/**"
+      run: cd core && go vet ./... && go test -failfast -race ./...
+    gitleaks:
+      run: gitleaks git --pre-commit --staged --redact --no-banner
+    no-ds-store:
+      run: |
+        if git diff --cached --name-only | grep -qE '(^|/)\.DS_Store$'; then
+          echo "Ошибка: .DS_Store не должен попадать в коммит" >&2
+          exit 1
+        fi
+
+pre-push:
+  parallel: true
+  commands:
+    full-check:
+      run: just check
+    gitleaks-history:
+      run: gitleaks git --redact --no-banner

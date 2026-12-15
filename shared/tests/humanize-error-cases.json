@@ -1,0 +1,122 @@
+[
+  {
+    "name": "empty",
+    "input": "   ",
+    "expected_rule": "empty",
+    "expected_message": "Не удалось выполнить операцию. Попробуйте ещё раз или сохраните отчёт для помощи."
+  },
+  {
+    "name": "mac_user_canceled",
+    "input": "0:42: execution error: User canceled. (-128)",
+    "expected_rule": "user_canceled",
+    "expected_message": "Действие отменено пользователем."
+  },
+  {
+    "name": "mac_apple_events_denied",
+    "input": "Not authorized to send Apple events to System Events. (-1743)",
+    "expected_rule": "apple_events_denied",
+    "expected_message": "macOS заблокировала запрос прав администратора — разрешите доступ в Системных настройках (Конфиденциальность и безопасность -> Автоматизация)."
+  },
+  {
+    "name": "mac_permission_denied",
+    "input": "open /etc/pf.conf: permission denied",
+    "expected_rule": "mac_permission_denied",
+    "expected_message": "Недостаточно прав доступа. Убедитесь, что Chroxy запущен из папки «Программы», и введите пароль Mac."
+  },
+  {
+    "name": "win_access_denied",
+    "input": "Exception calling \"WriteAllText\" with \"3\" argument(s): Access to the path 'C:\\ProgramData\\Chroxy\\settings.json' is denied.",
+    "expected_rule": "win_access_denied",
+    "expected_message": "Недостаточно прав доступа — запустите Chroxy от имени администратора."
+  },
+  {
+    "name": "dns_remote_name",
+    "input": "The remote name could not be resolved: 'sub.example.net'",
+    "expected_rule": "dns_lookup",
+    "expected_message": "Не удалось найти адрес сервера (проверьте интернет или DNS)."
+  },
+  {
+    "name": "dns_macos_code",
+    "input": "A server with the specified hostname could not be found. (-1003)",
+    "expected_rule": "dns_lookup",
+    "expected_message": "Не удалось найти адрес сервера (проверьте интернет или DNS)."
+  },
+  {
+    "name": "timeout_go",
+    "input": "Get \"https://sub.example.net\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)",
+    "expected_rule": "timeout",
+    "expected_message": "Превышено время ожидания ответа (сервер не отвечает)."
+  },
+  {
+    "name": "offline_macos",
+    "input": "The Internet connection appears to be offline.",
+    "expected_rule": "offline",
+    "expected_message": "Нет подключения к интернету."
+  },
+  {
+    "name": "connect_refused",
+    "input": "dial tcp 127.0.0.1:9090: connect: connection refused",
+    "expected_rule": "connect_failed",
+    "expected_message": "Не удалось подключиться к серверу."
+  },
+  {
+    "name": "connection_lost",
+    "input": "The network connection was lost.",
+    "expected_rule": "connection_lost",
+    "expected_message": "Соединение было прервано."
+  },
+  {
+    "name": "tls_error",
+    "input": "x509: certificate signed by unknown authority",
+    "expected_rule": "tls_error",
+    "expected_message": "Ошибка защищённого соединения (TLS/SSL)."
+  },
+  {
+    "name": "win_http_403",
+    "input": "The remote server returned an error: (403) Forbidden.",
+    "expected_rule": "http_status",
+    "expected_message": "Доступ отклонён сервером (HTTP 403)."
+  },
+  {
+    "name": "win_http_502",
+    "input": "The remote server returned an error: (502) Bad Gateway.",
+    "expected_rule": "http_status",
+    "expected_message": "Временный сбой сервера (HTTP 502)."
+  },
+  {
+    "name": "ras_691",
+    "input": "rasdial Chroxy-Work завершился с кодом 691",
+    "expected_rule": "ras_691",
+    "expected_message": "Неверный логин или пароль рабочего VPN (код 691)."
+  },
+  {
+    "name": "ras_809",
+    "input": "rasdial error 809: IKEv2 timeout",
+    "expected_rule": "ras_network",
+    "expected_message": "Сервер рабочего VPN не отвечает или IKEv2 заблокирован сетью."
+  },
+  {
+    "name": "sing_box_check_failed",
+    "input": "Ошибка: sing-box check failed: invalid outbound",
+    "expected_rule": "sing_box_check",
+    "expected_message": "Некорректная конфигурация туннеля — проверьте ссылку подписки или свой узел ИИ."
+  },
+  {
+    "name": "clash_not_configured",
+    "input": "Ошибка: Clash API не настроен.",
+    "expected_rule": "clash_not_configured",
+    "expected_message": "Туннель Chroxy ещё не настроен — сначала нажмите «Установить и запустить»."
+  },
+  {
+    "name": "clash_not_responding",
+    "input": "Clash API не отвечает.",
+    "expected_rule": "clash_not_responding",
+    "expected_message": "Туннель Chroxy сейчас не отвечает — нажмите «Перезапустить»."
+  },
+  {
+    "name": "fallback_skips_stacktrace",
+    "input": "goroutine 1 [running]:\n    at System.Net.Http\nПользовательская ошибка запуска",
+    "expected_rule": "fallback",
+    "expected_message": "Пользовательская ошибка запуска"
+  }
+]

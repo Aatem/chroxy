@@ -1,0 +1,152 @@
+{
+  "format": "clash_yaml",
+  "tags": [
+    "🇺🇸 США Reality YAML",
+    "🇬🇧 Лондон WS YAML",
+    "🇩🇪 Германия Hy2 YAML",
+    "🇳🇱 Нидерланды H2 YAML",
+    "🇫🇮 Финляндия Flow",
+    "VPN-auto (2)",
+    "YouTube Only 1"
+  ],
+  "filtered_tags": [
+    "🇺🇸 США Reality YAML",
+    "🇬🇧 Лондон WS YAML",
+    "🇩🇪 Германия Hy2 YAML",
+    "🇳🇱 Нидерланды H2 YAML",
+    "🇫🇮 Финляндия Flow",
+    "VPN-auto (2)"
+  ],
+  "stats": {
+    "total_input": 9,
+    "parsed": 7,
+    "filtered": 6,
+    "excluded_by_regex": 1,
+    "skipped": 2,
+    "duplicates": 0
+  },
+  "outbounds": [
+    {
+      "type": "vless",
+      "tag": "🇺🇸 США Reality YAML",
+      "server": "198.51.100.21",
+      "server_port": 443,
+      "uuid": "11111111-1111-1111-1111-111111111111",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.microsoft.com",
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "ERERERERERERERERERERERERERERERERERERERERERE",
+          "short_id": "a1b2"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "🇬🇧 Лондон WS YAML",
+      "server": "198.51.100.22",
+      "server_port": 443,
+      "uuid": "22222222-2222-2222-2222-222222222222",
+      "tls": {
+        "enabled": true,
+        "server_name": "uk-ws.example.net"
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/ws+uk",
+        "headers": {
+          "Host": "uk-ws.example.net"
+        }
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇩🇪 Германия Hy2 YAML",
+      "server": "198.51.100.23",
+      "server_port": 8443,
+      "password": "hy2-yaml-pass",
+      "tls": {
+        "enabled": true,
+        "server_name": "hy2-de.example.net",
+        "insecure": true,
+        "alpn": [
+          "h3"
+        ]
+      },
+      "obfs": {
+        "type": "salamander",
+        "password": "sal+pass"
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "🇳🇱 Нидерланды H2 YAML",
+      "server": "198.51.100.24",
+      "server_port": 443,
+      "uuid": "33333333-3333-3333-3333-333333333333",
+      "security": "auto",
+      "alter_id": 0,
+      "tls": {
+        "enabled": true,
+        "server_name": "h2-nl.example.net",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        },
+        "alpn": [
+          "h2"
+        ]
+      },
+      "transport": {
+        "type": "http",
+        "path": "/h2path",
+        "host": [
+          "h2-nl.example.net",
+          "h2-nl-alt.example.net"
+        ]
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "🇫🇮 Финляндия Flow",
+      "server": "198.51.100.25",
+      "server_port": 443,
+      "password": "tr-flow-pass",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi.example.net",
+        "insecure": true
+      },
+      "transport": {
+        "type": "grpc",
+        "service_name": "fiGrpc"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "VPN-auto (2)",
+      "server": "198.51.100.26",
+      "server_port": 8388,
+      "method": "aes-256-gcm",
+      "password": "ss-reserved-pass"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "YouTube Only 1",
+      "server": "198.51.100.27",
+      "server_port": 8388,
+      "method": "aes-256-gcm",
+      "password": "ss-yt-pass"
+    }
+  ]
+}

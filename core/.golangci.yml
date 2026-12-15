@@ -1,0 +1,38 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - errcheck
+    - staticcheck
+    - bodyclose
+    - gosec
+    - nilerr
+  settings:
+    errcheck:
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+    staticcheck:
+      checks:
+        - all
+        - -ST1000 # внутренние пакеты без обязательных package-комментариев
+        - -ST1003 # совместимость имён полей JSON/DTO (Dns/AiDns)
+        - -ST1005 # пользовательские русскоязычные сообщения об ошибках намеренно начинаются с заглавной буквы
+    gosec:
+      excludes:
+        - G104 # покрыто errcheck
+        - G204 # локальный вызов системных утилит (sing-box / scutil / route) с явным argv
+        - G304 # чтение путей конфигурации/подписки по CLI-аргументам
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
+          - gosec
+          - bodyclose
+
+formatters:
+  enable:
+    - gofmt

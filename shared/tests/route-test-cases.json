@@ -1,0 +1,147 @@
+{
+  "settings": {
+    "work_vpn_enabled": true,
+    "work_vpn_auto_host": true,
+    "work_vpn_host": "vpn1.example.com",
+    "work_vpn_pool": ["vpn1.example.com", "vpn2.example.com"],
+    "work_vpn_subnet": "10.10.0.0/16",
+    "work_vpn_check_host": "intranet.example.com"
+  },
+  "lists": {
+    "direct_domains": ["gosuslugi.ru", "sberbank.ru"],
+    "work_domains": ["corp.example.com", "portal.example.org"],
+    "vpn_domains": ["custom-vpn.example.org"],
+    "ai_domains": ["custom-llm.example.org"]
+  },
+  "cases": [
+    {
+      "name": "claude_root",
+      "domain": "claude.ai",
+      "mode": "smart",
+      "expected_kind": "ai",
+      "expected_service": "claude",
+      "expected_outbound": "AI-CLAUDE",
+      "expected_title_contains": "Claude"
+    },
+    {
+      "name": "claude_url_normalized",
+      "domain": "https://API.ANTHROPIC.COM/v1/messages",
+      "mode": "smart",
+      "expected_domain": "api.anthropic.com",
+      "expected_kind": "ai",
+      "expected_service": "claude",
+      "expected_outbound": "AI-CLAUDE",
+      "expected_title_contains": "Claude"
+    },
+    {
+      "name": "chatgpt_root",
+      "domain": "chatgpt.com",
+      "mode": "smart",
+      "expected_kind": "ai",
+      "expected_service": "chatgpt",
+      "expected_outbound": "AI-CHATGPT",
+      "expected_title_contains": "ChatGPT"
+    },
+    {
+      "name": "antigravity_gemini",
+      "domain": "antigravity.google",
+      "mode": "smart",
+      "expected_kind": "ai",
+      "expected_service": "gemini",
+      "expected_outbound": "AI-GEMINI",
+      "expected_title_contains": "Gemini"
+    },
+    {
+      "name": "gemini_cloudcode_sub",
+      "domain": "daily-cloudcode-pa.googleapis.com",
+      "mode": "smart",
+      "expected_kind": "ai",
+      "expected_service": "gemini",
+      "expected_outbound": "AI-GEMINI",
+      "expected_title_contains": "Gemini"
+    },
+    {
+      "name": "cursor_root",
+      "domain": "cursor.com",
+      "mode": "smart",
+      "expected_kind": "ai",
+      "expected_service": "cursor",
+      "expected_outbound": "AI-CURSOR",
+      "expected_title_contains": "Cursor"
+    },
+    {
+      "name": "perplexity_sub",
+      "domain": "api.perplexity.ai",
+      "mode": "smart",
+      "expected_kind": "ai",
+      "expected_service": "perplexity",
+      "expected_outbound": "AI-PERPLEXITY",
+      "expected_title_contains": "Perplexity"
+    },
+    {
+      "name": "custom_ai_domain",
+      "domain": "app.custom-llm.example.org",
+      "mode": "smart",
+      "expected_kind": "ai",
+      "expected_outbound": "VPN"
+    },
+    {
+      "name": "work_vpn_admin",
+      "domain": "intranet.example.com",
+      "mode": "smart",
+      "expected_kind": "work-vpn",
+      "expected_outbound": "direct-out",
+      "expected_title_contains": "10.10.0.0/16"
+    },
+    {
+      "name": "work_vpn_admin_sub",
+      "domain": "ops.intranet.example.com",
+      "mode": "global",
+      "expected_kind": "work-vpn",
+      "expected_outbound": "direct-out"
+    },
+    {
+      "name": "work_domain_via_vpn",
+      "domain": "corp.example.com",
+      "mode": "smart",
+      "expected_kind": "work",
+      "expected_outbound": "VPN",
+      "expected_title_contains": "рабочий домен"
+    },
+    {
+      "name": "direct_manual_gosuslugi",
+      "domain": "lk.gosuslugi.ru",
+      "mode": "smart",
+      "expected_kind": "direct",
+      "expected_outbound": "direct-out"
+    },
+    {
+      "name": "direct_work_gateway_pool",
+      "domain": "vpn1.example.com",
+      "mode": "global",
+      "expected_kind": "direct",
+      "expected_outbound": "direct-out"
+    },
+    {
+      "name": "manual_vpn_domain",
+      "domain": "sub.custom-vpn.example.org",
+      "mode": "smart",
+      "expected_kind": "vpn",
+      "expected_outbound": "VPN"
+    },
+    {
+      "name": "unknown_smart_default_direct",
+      "domain": "unlisted.example.net",
+      "mode": "smart",
+      "expected_kind": "direct",
+      "expected_outbound": "direct-out"
+    },
+    {
+      "name": "unknown_global_default_vpn",
+      "domain": "unlisted.example.net",
+      "mode": "global",
+      "expected_kind": "vpn",
+      "expected_outbound": "VPN"
+    }
+  ]
+}

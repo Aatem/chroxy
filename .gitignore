@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+
+# Python & caches
+__pycache__/
+.ruff_cache/
+*.pyc
+.venv/
+.env
+.env.*
+!.env.example
+.envrc
+
+# Local AI overrides
+.claude/settings.local.json
+
+# Chroxy build artifacts & SwiftPM caches
+dist/
+mac/.build/
+mac/.swiftpm/
+core/chroxy-core
+core/chroxy-core.exe
+win/*.exe
+testResults.xml
+*.dmg
+*.zip
+*.exe

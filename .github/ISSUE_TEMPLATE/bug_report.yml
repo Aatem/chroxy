@@ -1,0 +1,38 @@
+name: Сообщение об ошибке
+description: Сообщить о сбое, проблеме маршрутизации или интерфейса в Chroxy
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Пожалуйста, **не прикладывайте** сюда вашу ссылку подписки VPN, пароли и приватные ключи узлов.
+        Для логов используйте встроенную кнопку **«Отчёт для помощи» / «Экспорт диагностики»** — она автоматически скрывает секреты.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Платформа
+      options:
+        - macOS (Apple Silicon)
+        - Windows 10 / 11
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия Chroxy
+      placeholder: "v1.3"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Что пошло не так
+      description: Опишите проблему и шаги для воспроизведения.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Обезличенный диагностический отчёт (опционально)
+      render: text

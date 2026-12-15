@@ -1,0 +1,318 @@
+{
+  "app_name": "Chroxy",
+  "app_version": "1.3",
+  "bundle_id": "com.chroxy.app",
+  "sing_box_version": "1.14.9",
+  "github_repo": "Aatem/chroxy",
+  "subscription_referral_url": "https://telegram.me/bulba_vpn_bot/app?startapp=ref_jqgu3vr4",
+  "work_vpn_host_default": "",
+  "work_vpn_subnet": "",
+  "work_vpn_check_host_default": "",
+  "work_vpn_pool": [],
+  "reserved_outbound_tags": [
+    "direct-out",
+    "VPN",
+    "VPN-auto",
+    "AI",
+    "AI-CLAUDE",
+    "AI-CHATGPT",
+    "AI-GEMINI",
+    "AI-GEMINI-auto",
+    "AI-CURSOR",
+    "AI-PERPLEXITY"
+  ],
+  "ai_blocked_cidrs_v4": [
+    "153.61.224.0/22",
+    "160.79.104.0/21",
+    "172.217.115.4/32",
+    "34.143.75.2/32"
+  ],
+  "ai_blocked_cidrs_v6": [
+    "2607:6bc0::/48",
+    "2600:1900:4245:200::/128",
+    "2600:1900:4240:200::/128"
+  ],
+  "ai_services": [
+    {
+      "id": "claude",
+      "label": "Claude",
+      "selector_tag": "AI-CLAUDE",
+      "aliases": ["claude", "ai-claude", "anthropic"],
+      "domains": [
+        "claude.ai",
+        "claude.com",
+        "claude.app",
+        "claude.site",
+        "claudeusercontent.com",
+        "claudemcpcontent.com",
+        "anthropic.com",
+        "anthropic.qualtrics.com",
+        "claude.googleapis.com"
+      ],
+      "cidrs_v4": [
+        "153.61.224.0/22",
+        "160.79.104.0/21"
+      ],
+      "cidrs_v6": [
+        "2607:6bc0::/48"
+      ]
+    },
+    {
+      "id": "chatgpt",
+      "label": "ChatGPT",
+      "selector_tag": "AI-CHATGPT",
+      "aliases": ["chatgpt", "ai-chatgpt", "openai"],
+      "domains": [
+        "openai.com",
+        "chatgpt.com",
+        "oaistatic.com",
+        "oaiusercontent.com",
+        "chat.com",
+        "sora.com",
+        "auth0.openai.com"
+      ],
+      "cidrs_v4": [],
+      "cidrs_v6": []
+    },
+    {
+      "id": "gemini",
+      "label": "Gemini / Antigravity",
+      "selector_tag": "AI-GEMINI",
+      "aliases": ["gemini", "ai-gemini", "antigravity", "google"],
+      "domains": [
+        "antigravity.google",
+        "antigravity.google.com",
+        "antigravity-unleash.goog",
+        "daily-cloudcode-pa.googleapis.com",
+        "cloudcode-pa.googleapis.com",
+        "aicode.googleapis.com",
+        "agentaicode.googleapis.com",
+        "businessaicode.googleapis.com",
+        "clientaicode.googleapis.com",
+        "aiplatform.googleapis.com",
+        "us-central1-aiplatform.googleapis.com",
+        "codeassistclient.google",
+        "antigravity-pa.googleapis.com",
+        "antigravity.googleapis.com",
+        "generativelanguage.googleapis.com",
+        "aisandbox-pa.googleapis.com",
+        "aida.googleapis.com",
+        "cloudaicompanion.googleapis.com",
+        "cloudaudit.googleapis.com",
+        "appsgenaiserver-pa.clients.google.com",
+        "appsgenaiserver-pa.googleapis.com",
+        "geminiweb-pa.clients.google.com",
+        "geller-pa.googleapis.com",
+        "proactivebackend-pa.googleapis.com",
+        "robinfrontend-pa.googleapis.com",
+        "speechs3proto2-pa.googleapis.com",
+        "labstailwind.pa.googleapis.com",
+        "notebooklm-pa.googleapis.com",
+        "notebooklm.googleapis.com",
+        "antigravity-hub-auto-updater-974169037036.us-central1.run.app",
+        "antigravity-ide-auto-updater-974169037036.us-central1.run.app",
+        "accounts.google.com",
+        "oauth2.googleapis.com",
+        "oauth2.mtls.googleapis.com",
+        "www.googleapis.com",
+        "play.googleapis.com",
+        "clients6.google.com",
+        "lh3.googleusercontent.com",
+        "gemini.google",
+        "gemini.google.com",
+        "gemini.gstatic.com",
+        "aistudio.google.com",
+        "ai.google.dev",
+        "ai.studio",
+        "aitestkitchen.withgoogle.com",
+        "bard.google.com",
+        "deepmind.com",
+        "deepmind.google",
+        "flow.google",
+        "flow.google.com",
+        "gemma.ai",
+        "generativeai.google",
+        "jules.google",
+        "jules.google.com",
+        "labs.google",
+        "labs.google.com",
+        "makersuite.google.com",
+        "notebook.google",
+        "notebook.google.com",
+        "notebooklm.google",
+        "notebooklm.google.com",
+        "opal.google",
+        "opal.google.com",
+        "stitch.withgoogle.com"
+      ],
+      "cidrs_v4": [
+        "172.217.115.4/32",
+        "34.143.75.2/32"
+      ],
+      "cidrs_v6": [
+        "2600:1900:4245:200::/128",
+        "2600:1900:4240:200::/128"
+      ]
+    },
+    {
+      "id": "cursor",
+      "label": "Cursor",
+      "selector_tag": "AI-CURSOR",
+      "aliases": ["cursor", "ai-cursor"],
+      "domains": [
+        "cursor.sh",
+        "cursor.com"
+      ],
+      "cidrs_v4": [],
+      "cidrs_v6": []
+    },
+    {
+      "id": "perplexity",
+      "label": "Perplexity",
+      "selector_tag": "AI-PERPLEXITY",
+      "aliases": ["perplexity", "ai-perplexity"],
+      "domains": [
+        "perplexity.ai"
+      ],
+      "cidrs_v4": [],
+      "cidrs_v6": []
+    }
+  ],
+  "rule_set_order": [
+    "ru-only",
+    "ai",
+    "ru-blocked-all",
+    "youtube",
+    "telegram",
+    "meta",
+    "discord",
+    "x",
+    "tiktok",
+    "spotify",
+    "ads"
+  ],
+  "rule_set_sources": {
+    "ru-only": "https://github.com/ushan0v/forkop-lists/releases/latest/download/ru-only.srs",
+    "ai": "https://github.com/ushan0v/forkop-lists/releases/latest/download/ai.srs",
+    "ru-blocked-all": "https://github.com/ushan0v/forkop-lists/releases/latest/download/ru-blocked-all.srs",
+    "youtube": "https://github.com/ushan0v/forkop-lists/releases/latest/download/youtube.srs",
+    "telegram": "https://github.com/ushan0v/forkop-lists/releases/latest/download/telegram.srs",
+    "meta": "https://github.com/itdoginfo/allow-domains/releases/latest/download/meta.srs",
+    "discord": "https://github.com/ushan0v/forkop-lists/releases/latest/download/discord.srs",
+    "x": "https://github.com/ushan0v/forkop-lists/releases/latest/download/x.srs",
+    "tiktok": "https://github.com/ushan0v/forkop-lists/releases/latest/download/tiktok.srs",
+    "spotify": "https://github.com/ushan0v/forkop-lists/releases/latest/download/spotify.srs",
+    "ads": "https://github.com/ushan0v/forkop-lists/releases/latest/download/ads.srs"
+  },
+  "vpn_rule_set_tags": [
+    "ru-blocked-all",
+    "youtube",
+    "telegram",
+    "meta",
+    "discord",
+    "x",
+    "tiktok",
+    "spotify"
+  ],
+  "default_exclude_node_regex": "(?i)(россия|russia|\\bRU\\b|youtube|ютуб|инфо|info|трафик|осталось|подписк|expire|traffic)",
+  "google_preferred_node_regex": "(?i)(🇺🇸|🇬🇧|(?<![A-Za-z])(US|USA|UK|GB)(?![A-Za-z])|United\\s*States|United\\s*Kingdom|America|New\\s*York|Los\\s*Angeles|Dallas|Miami|Chicago|Seattle|Ashburn|San\\s*Jose|Silicon\\s*Valley|London|England|Britain|США|Америк|Великобритан|Британ|Англи|Лондон|Нью-?Йорк|Лос-?Анджелес|Даллас|Майами|Чикаго|Сиэтл)",
+  "ai_preferred_node_regex": "(?i)(🇺🇸|🇬🇧|🇳🇱|🇩🇪|🇫🇮|🇨🇭|🇨🇦|🇯🇵|🇸🇬|(?<![A-Za-z])(US|USA|UK|GB|NL|DE|FI|CH|CA|JP|SG)(?![A-Za-z])|United\\s*States|United\\s*Kingdom|America|Netherlands|Germany|Finland|Switzerland|Canada|Japan|Singapore|London|England|Frankfurt|Amsterdam|New\\s*York|США|Америк|Великобритан|Британ|Англи|Нидерланд|Голланд|Герман|Финлянд|Швейцар|Канад|Япон|Сингапур)",
+  "blocked_ai_country_codes": [
+    "RU",
+    "BY",
+    "CN",
+    "HK",
+    "IR",
+    "KP",
+    "SY",
+    "CU"
+  ],
+  "windows_downloads": {
+    "sing_box_amd64": {
+      "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-windows-amd64.zip",
+      "sha256": "51fe912f6b357aca1863a747e9e521603c922fdc1557eecbef5f1271186c76f1"
+    },
+    "sing_box_arm64": {
+      "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-windows-arm64.zip",
+      "sha256": "6b7e7f617d02b80d62ea6c8feac940cfa476fd6c3006d75365caa38014a07d2d"
+    },
+    "wintun": {
+      "url": "https://www.wintun.net/builds/wintun-0.14.1.zip",
+      "sha256": "07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51"
+    }
+  },
+  "ui_hints": {
+    "header_controls": {
+      "title": "Быстрое управление",
+      "body": "Весь трафик — пускает через VPN вообще всё (кроме локалки и рабочего VPN).\nПауза — временно останавливает туннели без удаления настроек.\nОбновить — загружает свежие узлы из подписки и списки сайтов."
+    },
+    "subscription": {
+      "title": "Подписка VPN",
+      "body": "Ссылка от вашего VPN-провайдера со списком серверов. Chroxy сам выбирает самый быстрый рабочий узел и обновляет список в фоне."
+    },
+    "work_vpn": {
+      "title": "Дополнительный IKEv2 VPN",
+      "body": "Подключает дополнительную подсеть (например, 10.10.0.0/16) отдельным IKEv2-туннелем в режиме split-tunneling. Обычный интернет и основной VPN работают как обычно."
+    },
+    "work_auto_host": {
+      "title": "Автоподбор сервера из пула",
+      "body": "Автоматически выбирает ближайший живой сервер из указанного пула IKEv2-шлюзов с минимальной задержкой и переключается на резервный при сбое."
+    },
+    "ai_dedicated": {
+      "title": "Отдельные узлы для ИИ",
+      "body": "Позволяет закрепить стабильный узел или свою ссылку (VLESS, Trojan и др.) отдельно для каждого ИИ-сервиса, чтобы они не отваливались при смене основного VPN."
+    },
+    "ai_auto": {
+      "title": "Автоузел для ИИ",
+      "body": "Chroxy сам подбирает рабочий зарубежный узел для ИИ из вашей подписки. Снимите галочку, чтобы выбрать конкретный сервер или вставить личную ссылку."
+    },
+    "ai_killswitch": {
+      "title": "Защита ИИ (Kill-Switch)",
+      "body": "Жёстко блокирует выбранные ИИ-сервисы, если VPN на паузе или оборвался. Не даёт случайно открыть ИИ с обычного российского IP."
+    },
+    "tray_icon": {
+      "title": "Значок состояния",
+      "body": "Показывает компактный индикатор рядом с часами: видно, работает ли VPN и какой узел активен, плюс быстрое переключение без открытия окна."
+    },
+    "ads_block": {
+      "title": "Блокировка рекламы",
+      "body": "Блокирует рекламные и трекинговые домены на уровне сети сразу во всех браузерах и приложениях по обновляемому списку ads.srs."
+    },
+    "global_vpn": {
+      "title": "Весь трафик через VPN",
+      "body": "В обычном режиме через VPN идут только заблокированные сайты и ИИ, а российские сервисы и банки — напрямую. Включите, чтобы пустить через VPN весь трафик (кроме локалки и рабочего VPN)."
+    },
+    "lists_routing": {
+      "title": "Пользовательские списки",
+      "body": "Позволяют добавить исключения: пустить сайт через VPN, открыть напрямую без VPN, отнести к ИИ, отправить в рабочий VPN или вывести программу мимо туннеля."
+    },
+    "route_test": {
+      "title": "Проверка маршрута",
+      "body": "Показывает, через какой канал пойдёт указанный домен (напрямую, через VPN, ИИ-узел или рабочий VPN) и какое именно правило сработало."
+    },
+    "profile_template": {
+      "title": "Шаблон коллеге",
+      "body": "Сохраняет ваши списки сайтов, параметры дополнительного IKEv2 VPN и настройки ИИ в файл (.json) для передачи коллеге — без ссылки подписки, паролей и личных VPN-ссылок."
+    },
+    "check_all": {
+      "title": "Проверка всех каналов",
+      "body": "Проверяет работу туннеля, прямой российский IP, зарубежный IP через VPN, рабочий VPN, доступность ИИ-сервисов и отсутствие утечек DNS/IPv6."
+    },
+    "restart_all": {
+      "title": "Перезапуск туннелей",
+      "body": "Перезапускает VPN-движок, рабочий туннель и очищает кэш DNS. Помогает, если сайты перестали открываться после смены сети или выхода из сна."
+    },
+    "node_switch": {
+      "title": "Переключение и пинг узлов",
+      "body": "Позволяет замерить задержку всех серверов подписки («Пинг») и вручную переключиться на другой узел без переустановки Chroxy."
+    },
+    "ai_clean_pick": {
+      "title": "Подбор чистого узла для ИИ",
+      "body": "Автоматически проверяет серверы подписки и выбирает узел, с которого выбранный ИИ-сервис открывается без региональной блокировки."
+    },
+    "diag_report": {
+      "title": "Отчёт для помощи",
+      "body": "Собирает файл с логами и состоянием сети для разбора неполадок. Пароли, ключи и ссылки подписки автоматически вырезаются."
+    }
+  }
+}
