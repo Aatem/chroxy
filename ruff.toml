@@ -1,5 +1,6 @@
 target-version = "py39"
 line-length = 120
+cache-dir = "/tmp/chroxy-ruff-cache"
 extend-exclude = [
     "**/.venv",
     "dist",
