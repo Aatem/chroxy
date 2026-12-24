@@ -1,0 +1,19 @@
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
+model_auto_compact_token_limit = 170000
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+approvals_reviewer = "user"
+
+[features]
+hooks = true
+plugins = false
+
+[shell_environment_policy]
+inherit = "core"
+ignore_default_excludes = false
+
+[mcp_servers.node_repl]
+enabled = false
+command = "false"
+args = []

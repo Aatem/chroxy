@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/pre_tool_use.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -c 'import json,pathlib,subprocess,time; r=subprocess.run([\"git\",\"rev-parse\",\"--show-toplevel\"],capture_output=True,text=True); p=pathlib.Path(r.stdout.strip() if r.returncode==0 and r.stdout.strip() else \".\")/\"HANDOFF.md\"; t=p.read_text(encoding=\"utf-8\").strip() if p.is_file() and 0<p.stat().st_size<=8192 and (time.time()-p.stat().st_mtime)<=86400 else \"\"; print(json.dumps({\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"[SessionStart HANDOFF.md]\\n\"+t}},ensure_ascii=False)) if t else None'",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
