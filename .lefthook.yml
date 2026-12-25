@@ -54,6 +54,12 @@ pre-commit:
       run: cd core && go vet ./... && go test -failfast -race ./...
     gitleaks:
       run: gitleaks git --pre-commit --staged --redact --no-banner
+    no-local-user-paths:
+      run: |
+        if git grep --cached -nIE '/[U]sers/[A-Za-z0-9._-]+/'; then
+          echo "Ошибка: локальные пути пользователя не должны попадать в публичный репозиторий" >&2
+          exit 1
+        fi
     no-ds-store:
       run: |
         if git diff --cached --name-only | grep -qE '(^|/)\.DS_Store$'; then

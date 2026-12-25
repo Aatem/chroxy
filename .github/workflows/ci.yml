@@ -55,6 +55,13 @@ jobs:
           go vet ./...
           go test -failfast -race ./...
 
+      - name: Check no local user paths in tracked files
+        run: |
+          if git grep -nIE '/[U]sers/[A-Za-z0-9._-]+/'; then
+            echo "Found local macOS user path in git-tracked files" >&2
+            exit 1
+          fi
+
       - name: Gitleaks secret scan
         run: gitleaks git --redact --no-banner
 

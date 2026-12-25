@@ -11,8 +11,10 @@ __pycache__/
 !.env.example
 .envrc
 
-# Local AI overrides
+# Local AI overrides & session handoffs
 .claude/settings.local.json
+HANDOFF.md
+HANDOFF.*.md
 
 # Chroxy build artifacts & SwiftPM caches
 dist/

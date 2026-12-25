@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Minimal portable PreToolUse guard for Codex in this OSS repository.
 
-Stdlib only, Python 3.9+ compatible, fail-closed on malformed payloads.
-Blocks secret-file reads/writes, destructive force pushes, and apply_patch
-paths that escape the repository root.
+Stdlib only, Python 3.9+ compatible, fail-closed on malformed payloads and
+unparseable shell commands. Blocks secret-file reads/writes, any git push,
+destructive git reset/clean, recursive rm outside safe build/temp allowlist,
+and apply_patch paths that escape the repository root.
 """
 
 from __future__ import annotations
@@ -20,9 +21,20 @@ PATCH_HEADER_RE = re.compile(
     r"^\*\*\* (?:Add|Update|Delete) File:\s*(.+?)\s*$|^\*\*\* Move to:\s*(.+?)\s*$", re.MULTILINE
 )
 SECRET_BASENAMES = frozenset({"auth.json", "id_rsa", "id_ed25519", "id_ecdsa", "credentials.json"})
+SECRET_SSH_PREFIXES = ("id_rsa", "id_ed25519", "id_ecdsa")
 SECRET_SUFFIXES = (".pem", ".key", ".p12", ".pfx", ".link")
-SHELL_SEPARATORS = frozenset({"&&", "||", ";", "|", "&"})
-FORCE_PUSH_FLAGS = frozenset({"--force", "-f", "--force-with-lease", "--mirror"})
+SHELL_SEPARATORS = frozenset({"&&", "||", ";", "|", "&", "\n"})
+SHELL_WRAPPERS = frozenset({"env", "sudo", "command", "time", "exec", "nohup", "nice", "ionice"})
+SUBSHELL_INTERPRETERS = frozenset({"sh", "bash", "zsh", "dash"})
+SAFE_RM_TEMP_PREFIXES = ("/tmp", "/private/tmp", "/var/tmp")
+SAFE_RM_RELATIVE_TARGETS = frozenset({"dist", "mac/.build", "__pycache__", ".pytest_cache"})
+SAFE_RM_CACHE_NAMES = frozenset({"__pycache__", ".pytest_cache"})
+SUBSHELL_DANGER_RE = re.compile(
+    r"(?:\bgit\b|\brm\b|\.env(?:\b|\.)|\.(?:pem|key|p12|pfx|link)\b|"
+    r"\b(?:auth\.json|credentials\.json|id_rsa|id_ed25519|id_ecdsa)\b)",
+    re.IGNORECASE,
+)
+ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=.*$")
 
 
 def _block(reason: str) -> int:
@@ -55,16 +67,22 @@ def _is_secret_token(raw_path: str) -> bool:
     cleaned = raw_path.strip().strip("\"'")
     if not cleaned:
         return False
+    low_cleaned = cleaned.lower()
+    if low_cleaned.startswith(("http://", "https://")):
+        return False
     name = os.path.basename(cleaned.rstrip("/"))
     if not name:
         return False
-    if name == ".env.example":
+    low = name.lower()
+    if low == ".env.example":
         return False
-    if name == ".env" or name.startswith(".env."):
+    if low == ".env" or low.startswith(".env."):
         return True
-    if name.lower() in SECRET_BASENAMES:
+    if low in SECRET_BASENAMES:
         return True
-    return name.lower().endswith(SECRET_SUFFIXES)
+    if low.startswith(SECRET_SSH_PREFIXES) and not low.endswith(".pub"):
+        return True
+    return low.endswith(SECRET_SUFFIXES)
 
 
 def _inside_root(raw_path: str, root: Path) -> bool:
@@ -76,47 +94,160 @@ def _inside_root(raw_path: str, root: Path) -> bool:
     return resolved == root or root in resolved.parents
 
 
-def _check_command(cmd: str) -> str | None:
-    if re.search(r"(^|[;&|\s])git\b[^\n;&|]*\bpush\b", cmd):
-        try:
-            tokens = shlex.split(cmd, posix=True)
-        except ValueError:
-            return "Unable to safely parse git push command (fail-closed)."
-        seg: list[str] = []
-        for tok in [*tokens, ";"]:
-            if tok in SHELL_SEPARATORS:
-                if seg and os.path.basename(seg[0]) == "git":
-                    idx = 1
-                    while idx < len(seg):
-                        cur = seg[idx]
-                        if cur in ("-C", "-c", "--git-dir", "--work-tree", "--exec-path"):
-                            idx += 2
-                            continue
-                        if cur.startswith("-"):
-                            idx += 1
-                            continue
-                        if cur == "push":
-                            for arg in seg[idx + 1 :]:
-                                if arg == "--":
-                                    break
-                                if arg in FORCE_PUSH_FLAGS or arg.startswith("--force-with-lease="):
-                                    return f"Destructive git push flag is forbidden: {arg}"
-                        break
-                seg = []
-            else:
-                seg.append(tok)
-
-    try:
-        tokens = shlex.split(cmd, posix=True)
-    except ValueError:
-        return None
+def _tokenize_segments(cmd: str) -> list[list[str]]:
+    lx = shlex.shlex(cmd, posix=True, punctuation_chars="();<>|&\n")
+    lx.whitespace = " \t\r"
+    lx.whitespace_split = True
+    tokens = list(lx)
+    segments: list[list[str]] = []
+    cur: list[str] = []
     for tok in tokens:
-        if "=" in tok and not tok.startswith(("~", "/", "./", "../")):
-            _, rhs = tok.split("=", 1)
-            if _is_secret_token(rhs):
-                return f"Access to secret file is forbidden: {rhs}"
-        elif _is_secret_token(tok):
-            return f"Access to secret file is forbidden: {tok}"
+        if tok in SHELL_SEPARATORS:
+            if cur:
+                segments.append(cur)
+                cur = []
+        else:
+            cur.append(tok)
+    if cur:
+        segments.append(cur)
+    return segments
+
+
+def _strip_wrappers(tokens: list[str]) -> list[str]:
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        if ENV_ASSIGN_RE.match(tok):
+            i += 1
+            continue
+        base = os.path.basename(tok)
+        if base in SHELL_WRAPPERS:
+            i += 1
+            while i < len(tokens) and tokens[i].startswith("-") and tokens[i] != "--":
+                if (base, tokens[i]) in {("env", "-u"), ("env", "--unset"), ("sudo", "-u"), ("sudo", "-g")}:
+                    i += 2
+                else:
+                    i += 1
+            if i < len(tokens) and tokens[i] == "--":
+                i += 1
+            continue
+        return [base, *tokens[i + 1 :]]
+    return []
+
+
+def _parse_git_subcommand(words: list[str]) -> tuple[str | None, list[str]]:
+    idx = 1
+    while idx < len(words):
+        cur = words[idx]
+        if cur in ("-C", "-c", "--git-dir", "--work-tree", "--exec-path", "--namespace", "--config-env"):
+            idx += 2
+            continue
+        if cur.startswith("-"):
+            idx += 1
+            continue
+        return cur, words[idx + 1 :]
+    return None, []
+
+
+def _is_safe_rm_target(target: str) -> bool:
+    raw = target.strip().rstrip("/")
+    if not raw:
+        return False
+    if raw.startswith(("/tmp/", "/private/tmp/", "/var/tmp/")):
+        norm = os.path.normpath(raw)
+        return any(norm.startswith(prefix + "/") for prefix in SAFE_RM_TEMP_PREFIXES)
+    if any(ch in raw for ch in ("*", "?", "[", "~", "$")):
+        return False
+    if ".." in Path(raw).parts:
+        return False
+    norm = os.path.normpath(raw)
+    if norm in SAFE_RM_RELATIVE_TARGETS:
+        return True
+    parts = Path(norm).parts
+    return bool(parts and parts[-1] in SAFE_RM_CACHE_NAMES)
+
+
+def _check_rm_segment(words: list[str]) -> str | None:
+    recursive = False
+    targets: list[str] = []
+    after_sep = False
+    for tok in words[1:]:
+        if after_sep:
+            targets.append(tok)
+        elif tok == "--":
+            after_sep = True
+        elif tok.startswith("--"):
+            if tok == "--recursive":
+                recursive = True
+        elif tok.startswith("-") and len(tok) > 1:
+            if "r" in tok[1:] or "R" in tok[1:]:
+                recursive = True
+        else:
+            targets.append(tok)
+    if recursive and (not targets or any(not _is_safe_rm_target(t) for t in targets)):
+        return "Recursive rm outside safe build/temp allowlist is forbidden."
+    return None
+
+
+def _check_command(cmd: str, *, _depth: int = 0) -> str | None:
+    if not cmd or not cmd.strip():
+        return None
+    if ("$(" in cmd or "`" in cmd) and SUBSHELL_DANGER_RE.search(cmd):
+        return "Command substitution referencing git, rm, or secret files is forbidden (fail-closed)."
+    try:
+        segments = _tokenize_segments(cmd)
+    except ValueError:
+        return "Unable to safely parse shell command (fail-closed)."
+
+    for seg in segments:
+        for tok in seg:
+            if tok in ("<", ">", ">>", ">|", "<<", "<<<", "(", ")"):
+                continue
+            if "=" in tok and not tok.startswith(("~", "/", "./", "../")):
+                _, rhs = tok.split("=", 1)
+                if _is_secret_token(rhs):
+                    return f"Access to secret file is forbidden: {rhs}"
+            elif _is_secret_token(tok):
+                return f"Access to secret file is forbidden: {tok}"
+
+        clean_seg = [t for t in seg if t not in ("<", ">", ">>", ">|", "<<", "<<<", "(", ")")]
+        words = _strip_wrappers(clean_seg)
+        if not words:
+            continue
+
+        cmd_name = words[0]
+        if cmd_name == "git":
+            sub, rest = _parse_git_subcommand(words)
+            if sub == "push":
+                return "git push is forbidden in Codex; push manually after review."
+            if sub == "reset":
+                for arg in rest:
+                    if arg == "--":
+                        break
+                    if arg == "--hard":
+                        return "Destructive git reset --hard is forbidden."
+            if sub == "clean":
+                for arg in rest:
+                    if arg == "--":
+                        break
+                    if arg == "--force" or (
+                        arg.startswith("-") and not arg.startswith("--") and any(ch in arg[1:] for ch in "fdx")
+                    ):
+                        return "Destructive git clean is forbidden."
+        elif cmd_name == "rm":
+            if reason := _check_rm_segment(words):
+                return reason
+        elif cmd_name in SUBSHELL_INTERPRETERS and _depth < 4:
+            i = 1
+            while i < len(words):
+                arg = words[i]
+                if arg == "--":
+                    break
+                if arg == "-c" or (arg.startswith("-") and not arg.startswith("--") and "c" in arg[1:]):
+                    if i + 1 < len(words) and (reason := _check_command(words[i + 1], _depth=_depth + 1)):
+                        return reason
+                    break
+                i += 1
     return None
 
 
