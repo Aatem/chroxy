@@ -1,9 +1,12 @@
 model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
 model_auto_compact_token_limit = 170000
-sandbox_mode = "danger-full-access"
-approval_policy = "never"
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
 approvals_reviewer = "user"
+
+[sandbox_workspace_write]
+network_access = false
 
 [features]
 hooks = true
