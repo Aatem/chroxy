@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import posixpath
 import re
 import shlex
 import subprocess
@@ -23,6 +24,12 @@ PATCH_HEADER_RE = re.compile(
 SECRET_BASENAMES = frozenset({"auth.json", "id_rsa", "id_ed25519", "id_ecdsa", "credentials.json"})
 SECRET_SSH_PREFIXES = ("id_rsa", "id_ed25519", "id_ecdsa")
 SECRET_SUFFIXES = (".pem", ".key", ".p12", ".pfx", ".link")
+PUBLIC_CA_CERT_RELPATHS = frozenset(
+    {
+        "shared/certs/isrg-root-x1.pem",
+        "shared/certs/isrg-root-x2.pem",
+    }
+)
 SHELL_SEPARATORS = frozenset({"&&", "||", ";", "|", "&", "\n"})
 SHELL_WRAPPERS = frozenset({"env", "sudo", "command", "time", "exec", "nohup", "nice", "ionice"})
 SUBSHELL_INTERPRETERS = frozenset({"sh", "bash", "zsh", "dash"})
@@ -63,12 +70,31 @@ def _workspace_root(payload: dict) -> Path:
     return Path(__file__).resolve().parents[2]
 
 
-def _is_secret_token(raw_path: str) -> bool:
+def _is_public_ca_cert(cleaned: str, root: Path | None) -> bool:
+    norm = posixpath.normpath(cleaned.replace("\\", "/"))
+    if root is None:
+        return norm in PUBLIC_CA_CERT_RELPATHS
+    try:
+        cand = Path(os.path.expanduser(cleaned))
+        if cand.is_absolute():
+            rel = cand.resolve().relative_to(root.resolve()).as_posix()
+            return rel in PUBLIC_CA_CERT_RELPATHS
+        if norm not in PUBLIC_CA_CERT_RELPATHS:
+            return False
+        rel = (root / norm).resolve().relative_to(root.resolve()).as_posix()
+        return rel in PUBLIC_CA_CERT_RELPATHS
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
+def _is_secret_token(raw_path: str, root: Path | None = None) -> bool:
     cleaned = raw_path.strip().strip("\"'")
     if not cleaned:
         return False
     low_cleaned = cleaned.lower()
     if low_cleaned.startswith(("http://", "https://")):
+        return False
+    if _is_public_ca_cert(cleaned, root):
         return False
     name = os.path.basename(cleaned.rstrip("/"))
     if not name:
@@ -189,7 +215,7 @@ def _check_rm_segment(words: list[str]) -> str | None:
     return None
 
 
-def _check_command(cmd: str, *, _depth: int = 0) -> str | None:
+def _check_command(cmd: str, *, _depth: int = 0, root: Path | None = None) -> str | None:
     if not cmd or not cmd.strip():
         return None
     if ("$(" in cmd or "`" in cmd) and SUBSHELL_DANGER_RE.search(cmd):
@@ -205,9 +231,9 @@ def _check_command(cmd: str, *, _depth: int = 0) -> str | None:
                 continue
             if "=" in tok and not tok.startswith(("~", "/", "./", "../")):
                 _, rhs = tok.split("=", 1)
-                if _is_secret_token(rhs):
+                if _is_secret_token(rhs, root):
                     return f"Access to secret file is forbidden: {rhs}"
-            elif _is_secret_token(tok):
+            elif _is_secret_token(tok, root):
                 return f"Access to secret file is forbidden: {tok}"
 
         clean_seg = [t for t in seg if t not in ("<", ">", ">>", ">|", "<<", "<<<", "(", ")")]
@@ -244,7 +270,7 @@ def _check_command(cmd: str, *, _depth: int = 0) -> str | None:
                 if arg == "--":
                     break
                 if arg == "-c" or (arg.startswith("-") and not arg.startswith("--") and "c" in arg[1:]):
-                    if i + 1 < len(words) and (reason := _check_command(words[i + 1], _depth=_depth + 1)):
+                    if i + 1 < len(words) and (reason := _check_command(words[i + 1], _depth=_depth + 1, root=root)):
                         return reason
                     break
                 i += 1
@@ -258,7 +284,7 @@ def _check_patch(patch: str, root: Path) -> str | None:
     if not paths:
         return "apply_patch payload missing file headers (fail-closed)."
     for fp in paths:
-        if _is_secret_token(fp):
+        if _is_secret_token(fp, root):
             return f"Modifying secret file is forbidden: {fp}"
         if not _inside_root(fp, root):
             return f"Path outside repository root is forbidden: {fp}"
@@ -292,12 +318,12 @@ def main() -> int:
             cmd = " ".join(str(x) for x in cmd)
         if not isinstance(cmd, str):
             return _block("Invalid command payload (fail-closed).")
-        reason = _check_command(cmd)
+        reason = _check_command(cmd, root=root)
         return _block(reason) if reason else 0
 
     file_path = tool_input.get("file_path") or tool_input.get("path")
     if isinstance(file_path, str) and file_path.strip():
-        if _is_secret_token(file_path):
+        if _is_secret_token(file_path, root):
             return _block(f"Access to secret file is forbidden: {file_path}")
         if not _inside_root(file_path, root):
             return _block(f"Path outside repository root is forbidden: {file_path}")

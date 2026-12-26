@@ -56,8 +56,8 @@ pre-commit:
       run: gitleaks git --pre-commit --staged --redact --no-banner
     no-local-user-paths:
       run: |
-        if git grep --cached -nIE '/[U]sers/[A-Za-z0-9._-]+/'; then
-          echo "Ошибка: локальные пути пользователя не должны попадать в публичный репозиторий" >&2
+        if git grep --cached -niE '/[U]sers/[A-Za-z0-9._-]+/|/[h]ome/[A-Za-z0-9._-]+/|[C]:\\[U]sers\\|[C]:/[U]sers/|[p]ersonal/home-lab|[w]ork/(bulba|boostyfi|infourok)'; then
+          echo "Ошибка: локальные пути пользователя или приватные маркеры не должны попадать в публичный репозиторий" >&2
           exit 1
         fi
     no-ds-store:

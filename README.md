@@ -67,7 +67,7 @@ Chroxy работает в фоне после однократной настр
 
 ## Разработка и тесты
 
-Требования: Go 1.24+, Python 3.11+, [`just`](https://github.com/casey/just), PowerShell 7 (`pwsh`) + Pester + PSScriptAnalyzer, для сборки DMG — macOS + Xcode Command Line Tools (`swift`), для `.exe` — `makensis`.
+Требования: Go 1.27.5+, Python 3.11+, [`just`](https://github.com/casey/just), PowerShell 7 (`pwsh`) + Pester + PSScriptAnalyzer, для сборки DMG — macOS + Xcode Command Line Tools (`swift`), для `.exe` — `makensis`.
 
 ```bash
 just sync          # синхронизировать производные spec-файлы из shared/spec.json

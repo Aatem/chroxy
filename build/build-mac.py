@@ -288,7 +288,7 @@ def build_swift_products(*, release: bool, build_tests: bool | None = None) -> t
     """Инкрементальная сборка chroxy-ctl и Chroxy через SwiftPM (единый debug-кэш .build/dev и отдельный .build/rel).
 
     В debug-режиме всегда передаём `--build-tests`, чтобы `.build/dev` имел идентичные флаги компиляции
-    (`-enable-testing` + `-plugin-path`) с `just test-chroxy-mac` и не пересобирал все модули с нуля.
+    (`-enable-testing` + `-plugin-path`) с `just test-mac` и не пересобирал все модули с нуля.
     """
     config = "release" if release else "debug"
     scratch = ".build/rel" if release else ".build/dev"

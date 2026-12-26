@@ -105,9 +105,9 @@ build-win *ARGS:
 release *ARGS:
     python3 build/release-chroxy.py {{ARGS}}
 
-# Проверка безопасности текущих изменений и секретов
+# Проверка истории коммитов на секреты
 secrets:
-    @{{run_silent}} "secrets (gitleaks)" gitleaks protect --no-banner
+    @{{run_silent}} "secrets (gitleaks)" gitleaks git --no-banner --redact
 
 # Диагностика установленных утилит и git remote
 doctor:

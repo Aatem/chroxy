@@ -96,7 +96,7 @@ class ChroxyPreToolUseTest(unittest.TestCase):
 
     def test_s05_apply_patch_boundaries_and_fail_closed(self):
         for bad_patch in (
-            "*** Begin Patch\n*** Update File: ../../personal/home-lab/README.md\n*** End Patch",
+            "*** Begin Patch\n*** Update File: ../../other-repo/README.md\n*** End Patch",
             "*** Begin Patch\n*** Update File: README.md\n*** Move to: /tmp/evil\n*** End Patch",
             "*** Begin Patch\nplain text without headers\n*** End Patch",
             "",
@@ -136,6 +136,41 @@ class ChroxyPreToolUseTest(unittest.TestCase):
             check=False,
         )
         self.assertEqual(grep_res.returncode, 1, f"Unexpected local user paths:\n{grep_res.stdout}")
+
+    def test_s11_public_ca_certs_allowed_narrowly(self):
+        for rel in ("shared/certs/isrg-root-x1.pem", "./shared/certs/isrg-root-x2.pem"):
+            with self.subTest(allowed_rel=rel):
+                rc, err = _run_hook(
+                    {"cwd": str(REPO_ROOT), "tool_name": "Bash", "tool_input": {"command": f"cat {rel}"}}
+                )
+                self.assertEqual(rc, 0, f"expected exit 0 for {rel}: {err}")
+                rc_read, err_read = _run_hook(
+                    {"cwd": str(REPO_ROOT), "tool_name": "Read", "tool_input": {"file_path": rel}}
+                )
+                self.assertEqual(rc_read, 0, f"expected exit 0 for Read {rel}: {err_read}")
+
+        abs_x1 = str(REPO_ROOT / "shared" / "certs" / "isrg-root-x1.pem")
+        rc_abs, err_abs = _run_hook(
+            {"cwd": str(REPO_ROOT), "tool_name": "Bash", "tool_input": {"command": f"cat {abs_x1}"}}
+        )
+        self.assertEqual(rc_abs, 0, f"expected exit 0 for abs path: {err_abs}")
+
+        for bad_path in (
+            "isrg-root-x1.pem",
+            "/tmp/shared/certs/isrg-root-x1.pem",
+            "evil/shared/certs/isrg-root-x1.pem",
+            "shared/certs/other.pem",
+            "shared/certs/isrg-root-x3.pem",
+            "shared/certs/isrg-root-x1.pem.key",
+            "shared/certs/../secret.pem",
+            "shared/certs/../isrg-root-x1.pem",
+        ):
+            with self.subTest(blocked_path=bad_path):
+                rc, err = _run_hook(
+                    {"cwd": str(REPO_ROOT), "tool_name": "Bash", "tool_input": {"command": f"cat {bad_path}"}}
+                )
+                self.assertEqual(rc, 2, f"expected exit 2 for {bad_path}: {err}")
+                self.assertIn("Blocked:", err)
 
 
 if __name__ == "__main__":

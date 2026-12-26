@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-go@v5
         with:
@@ -20,9 +22,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install tools (ruff, shellcheck, shfmt, gitleaks)
+      - name: Install tools (ruff, ty, shellcheck, shfmt, gitleaks)
         run: |
-          pip install --no-cache-dir ruff
+          pip install --no-cache-dir ruff ty
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends shellcheck shfmt
           curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz | tar -xz -C /tmp gitleaks
@@ -35,6 +37,7 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
+          ty check
           shellcheck -S warning scripts/run-silent.sh
           shfmt -d -i 4 -ci scripts/run-silent.sh
 
@@ -49,16 +52,22 @@ jobs:
           sudo install -m 0755 "/tmp/sing-box-${ver}-linux-amd64/sing-box" /usr/local/bin/sing-box
           sing-box version
 
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.16.0
+          working-directory: core
+
       - name: Go vet and tests
         working-directory: core
         run: |
           go vet ./...
           go test -failfast -race ./...
 
-      - name: Check no local user paths in tracked files
+      - name: Check no local user paths and private workspace markers in tracked files
         run: |
-          if git grep -nIE '/[U]sers/[A-Za-z0-9._-]+/'; then
-            echo "Found local macOS user path in git-tracked files" >&2
+          if git grep -niE '/[U]sers/[A-Za-z0-9._-]+/|/[h]ome/[A-Za-z0-9._-]+/|[C]:\\[U]sers\\|[C]:/[U]sers/|[p]ersonal/home-lab|[w]ork/(bulba|boostyfi|infourok)'; then
+            echo "Found local user path or private workspace marker in git-tracked files" >&2
             exit 1
           fi
 
@@ -69,6 +78,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-go@v5
         with:
@@ -85,6 +96,15 @@ jobs:
           swift build -c debug --scratch-path .build/dev --build-tests
           CHROXY_CORE_BIN="$core_bin" swift test --skip-build --scratch-path .build/dev
 
+      - name: Lint Swift formatting
+        run: |
+          files=()
+          while IFS= read -r f; do
+            [[ "$(basename "$f")" == "GeneratedSpec.swift" ]] && continue
+            files+=("$f")
+          done < <(find mac/src mac/Tests -name "*.swift" -type f | sort)
+          swift format lint --configuration mac/.swift-format --strict "${files[@]}"
+
       - name: Validate macOS isolation
         run: python3 build/build-mac.py --validate-only --skip-swift-build
 
@@ -92,6 +112,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-go@v5
         with:

@@ -2,7 +2,7 @@
 """Быстрый запуск PSScriptAnalyzer для PowerShell-скриптов Chroxy с SHA-256 кэшем.
 
 Использование:
-    python3 scripts/ai/lint-ps.py [--no-cache] [файл1.ps1 файл2.ps1 ...]
+    python3 scripts/lint-ps.py [--no-cache] [файл1.ps1 файл2.ps1 ...]
 
 PSScriptAnalyzer анализирует каждый `.ps1` файл независимо, поэтому чистый
 результат для пары `(sha256(файла), sha256(PSScriptAnalyzerSettings.psd1))`
@@ -14,10 +14,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import shutil
 import subprocess
 import sys
+import tempfile
+from contextlib import suppress
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,12 +59,23 @@ def _load_cache(settings_hash: str) -> dict[str, str]:
 
 def _save_cache(settings_hash: str, clean_files: dict[str, str]) -> None:
     cf = _cache_file()
+    tmp_path: Path | None = None
     try:
         cf.parent.mkdir(parents=True, exist_ok=True)
         payload = {"settings_sha256": settings_hash, "clean_files": clean_files}
-        cf.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        data = json.dumps(payload, indent=2, sort_keys=True) + "\n"
+        fd, tmp_name = tempfile.mkstemp(prefix=f"{cf.name}.", suffix=".tmp", dir=cf.parent)
+        tmp_path = Path(tmp_name)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_path, cf)
+        tmp_path = None
     except OSError:
-        pass
+        if tmp_path is not None:
+            with suppress(OSError):
+                tmp_path.unlink(missing_ok=True)
 
 
 def _ps_quote(text: str) -> str:
