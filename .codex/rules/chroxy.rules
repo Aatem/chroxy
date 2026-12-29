@@ -24,10 +24,16 @@ prefix_rule(
     match = ["swift test"],
 )
 prefix_rule(
-    pattern = ["git", ["status", "diff", "log", "show", "branch", "rev-parse"]],
+    pattern = ["git", ["status", "diff", "log", "show", "rev-parse"]],
     decision = "allow",
     match = ["git status", "git diff --stat"],
-    not_match = ["git push origin main"],
+    not_match = ["git push origin main", "git branch -D main"],
+)
+prefix_rule(
+    pattern = ["git", "branch", ["--show-current", "--list", "-a", "-r"]],
+    decision = "allow",
+    match = ["git branch --show-current"],
+    not_match = ["git branch -D main"],
 )
 
 # 2. Operations requiring explicit confirmation.
