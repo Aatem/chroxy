@@ -30,10 +30,10 @@ prefix_rule(
     not_match = ["git push origin main", "git branch -D main"],
 )
 prefix_rule(
-    pattern = ["git", "branch", ["--show-current", "--list", "-a", "-r"]],
+    pattern = ["git", "branch", ["--show-current", "--list"]],
     decision = "allow",
-    match = ["git branch --show-current"],
-    not_match = ["git branch -D main"],
+    match = ["git branch --show-current", "git branch --list -a"],
+    not_match = ["git branch -D main", "git branch -r -D origin/main", "git branch -a -m main x"],
 )
 
 # 2. Operations requiring explicit confirmation.
@@ -50,6 +50,13 @@ prefix_rule(
     match = ["git reset --hard HEAD"],
     not_match = ["git reset --soft HEAD"],
 )
+prefix_rule(
+    pattern = ["gh", "repo", ["create", "edit", "delete"]],
+    decision = "prompt",
+    justification = "GitHub repository mutations require explicit confirmation",
+    match = ["gh repo create example --private"],
+    not_match = ["gh repo view example"],
+)
 
 # 3. Unconditionally forbidden operations.
 prefix_rule(
@@ -60,9 +67,27 @@ prefix_rule(
     not_match = ["rm -f /tmp/test.txt"],
 )
 prefix_rule(
-    pattern = ["git", "commit", "--no-verify"],
+    pattern = ["rm", ["-r", "-R"], "-f", ["/", "/*", "~", "$HOME"]],
     decision = "forbidden",
-    justification = "Bypassing git hooks (--no-verify) is unconditionally forbidden",
-    match = ["git commit --no-verify -m x"],
+    justification = "Recursive root/home deletion is unconditionally forbidden",
+    match = ["rm -r -f /"],
+)
+prefix_rule(
+    pattern = ["rm", "-f", ["-r", "-R"], ["/", "/*", "~", "$HOME"]],
+    decision = "forbidden",
+    justification = "Recursive root/home deletion is unconditionally forbidden",
+    match = ["rm -f -r /"],
+)
+prefix_rule(
+    pattern = ["git", "commit", ["--no-verify", "-n"]],
+    decision = "forbidden",
+    justification = "Bypassing git hooks (--no-verify / -n) is unconditionally forbidden",
+    match = ["git commit --no-verify -m x", "git commit -n -m x"],
     not_match = ["git commit -m x"],
+)
+prefix_rule(
+    pattern = ["gh", "repo", "create", "--public"],
+    decision = "forbidden",
+    justification = "Creating public repositories via AI is unconditionally forbidden",
+    match = ["gh repo create --public example"],
 )
