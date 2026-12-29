@@ -16,3 +16,9 @@ Chroxy спроектирован для локальной работы без 
 3. Укажите версию Chroxy, ОС (macOS или Windows), шаги воспроизведения и, по возможности, обезличенный отчёт диагностики.
 
 Мы подтвердим получение отчёта и подготовим исправление в ближайшем релизе.
+
+## Code Signing & Release Verification
+
+- **Build & signing policy (SignPath Foundation):** Windows release artifacts (`Chroxy-Windows.zip`, `Chroxy-Setup.exe`) are intended to be built exclusively on GitHub-hosted runners via `.github/workflows/release.yml`. Source changes, workflow edits, and releases are reviewed and approved by the repository maintainer (`Aatem`).
+- **Release verification:** Published GitHub Releases include `SHA256SUMS.txt` and SLSA build provenance attestations (`actions/attest-build-provenance`). Verify downloaded binaries with `sha256sum -c SHA256SUMS.txt` and `gh attestation verify <file> --owner Aatem`.
+- **macOS signing status:** `Chroxy.dmg` is currently ad-hoc signed without Apple Developer ID notarization. Users may need to allow the application via macOS Gatekeeper settings on first launch.

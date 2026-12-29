@@ -6,19 +6,55 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      mac: ${{ steps.filter.outputs.mac }}
+      win: ${{ steps.filter.outputs.win }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: dorny/paths-filter@v4.0.3
+        id: filter
+        with:
+          filters: |
+            mac:
+              - 'mac/**'
+              - 'shared/**'
+              - 'core/**'
+              - 'build/build-mac.py'
+              - 'build/chroxy_build_lib.py'
+              - '.github/workflows/ci.yml'
+            win:
+              - 'win/**'
+              - 'shared/**'
+              - 'core/**'
+              - 'build/build-win.py'
+              - 'build/chroxy_build_lib.py'
+              - 'scripts/lint-ps.py'
+              - '.github/workflows/ci.yml'
+
   core-and-python:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
 
@@ -53,7 +89,7 @@ jobs:
           sing-box version
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v8
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: v2.16.0
           working-directory: core
@@ -75,17 +111,20 @@ jobs:
         run: gitleaks git --redact --no-banner
 
   macos:
+    needs: changes
+    if: ${{ needs.changes.outputs.mac == 'true' || github.event_name == 'workflow_dispatch' }}
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
 
@@ -109,17 +148,20 @@ jobs:
         run: python3 build/build-mac.py --validate-only --skip-swift-build
 
   windows:
+    needs: changes
+    if: ${{ needs.changes.outputs.win == 'true' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
 
@@ -139,3 +181,27 @@ jobs:
         run: |
           core_bin=$(python3 -c 'import sys; sys.path.insert(0, "build"); from chroxy_build_lib import ensure_host_chroxy_core; print(ensure_host_chroxy_core())')
           CHROXY_CORE_BIN="$core_bin" pwsh -NoProfile -Command "Import-Module Pester; \$cfg = New-PesterConfiguration; \$cfg.Run.Path = 'win/tests'; \$cfg.Run.Exit = \$true; \$cfg.Output.Verbosity = 'Minimal'; Invoke-Pester -Configuration \$cfg"
+
+  ci-gate:
+    needs: [changes, core-and-python, macos, windows]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify required CI job results
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          CORE_RESULT: ${{ needs.core-and-python.result }}
+          MACOS_RESULT: ${{ needs.macos.result }}
+          WINDOWS_RESULT: ${{ needs.windows.result }}
+        run: |
+          echo "changes=${CHANGES_RESULT} core=${CORE_RESULT} macos=${MACOS_RESULT} windows=${WINDOWS_RESULT}"
+          if [ "${CORE_RESULT}" != "success" ]; then
+            echo "core-and-python did not succeed: ${CORE_RESULT}" >&2
+            exit 1
+          fi
+          for res in "${CHANGES_RESULT}" "${MACOS_RESULT}" "${WINDOWS_RESULT}"; do
+            if [ "${res}" != "success" ] && [ "${res}" != "skipped" ]; then
+              echo "Job failed or was cancelled: ${res}" >&2
+              exit 1
+            fi
+          done

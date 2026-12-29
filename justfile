@@ -9,7 +9,7 @@ default:
 check: ensure-core _check-parallel
 
 [parallel]
-_check-parallel: lint-py lint-sh lint-ps lint-swift check-sync test-py test-core test-mac test-win secrets
+_check-parallel: lint-py lint-sh lint-ps lint-go lint-swift check-sync test-py test-core test-mac test-win secrets
 
 # Сборка/проверка кэша chroxy-core (вызывается 1 раз перед параллельными проверками)
 ensure-core:
