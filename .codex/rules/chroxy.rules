@@ -1,0 +1,62 @@
+# Portable Codex execpolicy rules for Chroxy (OSS repository).
+
+# 1. Safe local verification, tests, and read-only git inspection.
+prefix_rule(
+    pattern = ["just", ["check", "test-chroxy", "lint-py", "lint-sh", "lint-swift", "lint-ps", "check-sync"]],
+    decision = "allow",
+    match = ["just check", "just test-chroxy"],
+    not_match = ["just release"],
+)
+prefix_rule(
+    pattern = [["python3", "python"], "build/gen-spec.py", "--check"],
+    decision = "allow",
+    match = ["python3 build/gen-spec.py --check"],
+    not_match = ["python3 build/gen-spec.py"],
+)
+prefix_rule(
+    pattern = ["go", "test"],
+    decision = "allow",
+    match = ["go test -race ./..."],
+)
+prefix_rule(
+    pattern = ["swift", "test"],
+    decision = "allow",
+    match = ["swift test"],
+)
+prefix_rule(
+    pattern = ["git", ["status", "diff", "log", "show", "branch", "rev-parse"]],
+    decision = "allow",
+    match = ["git status", "git diff --stat"],
+    not_match = ["git push origin main"],
+)
+
+# 2. Operations requiring explicit confirmation.
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "git push requires explicit user confirmation",
+    match = ["git push origin main"],
+)
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "prompt",
+    justification = "Destructive git reset requires explicit confirmation",
+    match = ["git reset --hard HEAD"],
+    not_match = ["git reset --soft HEAD"],
+)
+
+# 3. Unconditionally forbidden operations.
+prefix_rule(
+    pattern = ["rm", ["-rf", "-fr"], ["/", "/*", "~", "$HOME"]],
+    decision = "forbidden",
+    justification = "Recursive root/home deletion is unconditionally forbidden",
+    match = ["rm -rf /"],
+    not_match = ["rm -f /tmp/test.txt"],
+)
+prefix_rule(
+    pattern = ["git", "commit", "--no-verify"],
+    decision = "forbidden",
+    justification = "Bypassing git hooks (--no-verify) is unconditionally forbidden",
+    match = ["git commit --no-verify -m x"],
+    not_match = ["git commit -m x"],
+)
