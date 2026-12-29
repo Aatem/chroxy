@@ -199,7 +199,7 @@ function Test-DomainRoute {
     $tmpSettings = $null
     $tmpLists = $null
     try {
-        $tmpBase = [System.IO.Path]::GetTempPath()
+        $tmpBase = Get-ChroxyTempRoot
         $uid = [System.Guid]::NewGuid().ToString('N')
         if ($null -ne $settings) {
             $tmpSettings = Join-Path $tmpBase "chroxy-rt-st-$uid.json"
@@ -265,8 +265,17 @@ function Test-DomainRoute {
             Dns          = if ($coreRes.PSObject.Properties['dns'] -and $null -ne $coreRes.dns) { [string]$coreRes.dns } else { '' }
         }
     } finally {
-        if ($tmpSettings -and (Test-Path -LiteralPath $tmpSettings)) { Remove-Item -LiteralPath $tmpSettings -Force -ErrorAction SilentlyContinue }
-        if ($tmpLists -and (Test-Path -LiteralPath $tmpLists)) { Remove-Item -LiteralPath $tmpLists -Force -ErrorAction SilentlyContinue }
+        foreach ($tmpFile in @($tmpSettings, $tmpLists)) {
+            if ($tmpFile) {
+                try {
+                    if ([System.IO.File]::Exists($tmpFile)) {
+                        [System.IO.File]::Delete($tmpFile)
+                    }
+                } catch {
+                    $null = $_
+                }
+            }
+        }
     }
 }
 

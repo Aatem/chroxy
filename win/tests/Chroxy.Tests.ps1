@@ -864,4 +864,37 @@ Describe 'Интеграция core-bridge.ps1 с chroxy-core' -Skip:(-not $scri
         }
         $usedHintKeys.Count | Should -Be $script:UiHints.Count
     }
+
+    It 'выбирает безопасный временный каталог через Get-ChroxyTempRoot без использования $env:TEMP' {
+        $tmpRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('chroxy-tmp-test-' + [System.Guid]::NewGuid().ToString('N'))
+        $origRoot = $script:WinVpnRoot
+        try {
+            $script:WinVpnRoot = $tmpRoot
+            $resolved = Get-ChroxyTempRoot
+            $expected = [System.IO.Path]::Combine($tmpRoot, 'tmp')
+            $resolved | Should -BeExactly $expected
+            [System.IO.Directory]::Exists($expected) | Should -BeTrue
+            (Test-WritableDirectory -Path $expected) | Should -BeTrue
+        } finally {
+            $script:WinVpnRoot = $origRoot
+            if ([System.IO.Directory]::Exists($tmpRoot)) {
+                [System.IO.Directory]::Delete($tmpRoot, $true)
+            }
+        }
+    }
+
+    It 'не обращается к $env:TEMP напрямую и чинит TEMP в install.ps1, gui.ps1 и lists-io.ps1' {
+        $installTxt = [System.IO.File]::ReadAllText((Join-Path $script:ScriptsDir 'install.ps1'), [System.Text.Encoding]::UTF8)
+        $installTxt | Should -Not -Match '\$env:TEMP\b'
+        $installTxt | Should -Match 'Get-ChroxyTempRoot'
+        $installTxt | Should -Match 'Repair-ProcessTempEnv'
+        $installTxt | Should -Match '\[System\.IO\.Directory\]::CreateDirectory'
+
+        $guiTxt = [System.IO.File]::ReadAllText((Join-Path $script:ScriptsDir 'gui.ps1'), [System.Text.Encoding]::UTF8)
+        $guiTxt | Should -Match 'Repair-ProcessTempEnv'
+
+        $listsTxt = [System.IO.File]::ReadAllText((Join-Path $script:ScriptsDir 'lists-io.ps1'), [System.Text.Encoding]::UTF8)
+        $listsTxt | Should -Match 'Get-ChroxyTempRoot'
+        $listsTxt | Should -Not -Match '\[System\.IO\.Path\]::GetTempPath\(\)'
+    }
 }

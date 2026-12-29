@@ -22,6 +22,8 @@ if (-not (Test-IsAdministrator)) {
     exit 0
 }
 
+$null = Repair-ProcessTempEnv
+
 Add-Type -AssemblyName PresentationFramework
 Add-Type -AssemblyName PresentationCore
 Add-Type -AssemblyName WindowsBase

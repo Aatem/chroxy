@@ -30,6 +30,7 @@ if (-not (Test-IsAdministrator)) {
 
 $sourceRoot = Split-Path -Parent $PSScriptRoot
 Ensure-WinVpnDirectories
+$null = Repair-ProcessTempEnv
 Enable-TlsModern
 
 Write-UiMessage '=== Установка / настройка Chroxy ===' 'Cyan'
@@ -127,7 +128,7 @@ if ($needSingBox -or $needWintun -or $needChroxyCore) {
 
 # 2. Копирование скриптов, утилит и начальных списков доменов (с защитой от перезаписи самого себя)
 Write-UiMessage '[2/6] Копирование скриптов и списков доменов в C:\ProgramData\Chroxy...'
-Get-ChildItem -Path $PSScriptRoot -Filter '*.ps1' | ForEach-Object {
+Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.ps1' | ForEach-Object {
     Copy-FileIfDifferent -Source $_.FullName -Destination (Join-Path $script:WinVpnScripts $_.Name) -Unblock
 }
 
@@ -140,14 +141,14 @@ foreach ($doc in @('Chroxy.vbs', 'Chroxy.bat', 'Install.bat', 'Status.bat', 'Upd
 
 $srcAssets = Join-Path $sourceRoot 'assets'
 if (Test-Path -LiteralPath $srcAssets) {
-    Get-ChildItem -Path $srcAssets -File | ForEach-Object {
+    Get-ChildItem -LiteralPath $srcAssets -File | ForEach-Object {
         Copy-FileIfDifferent -Source $_.FullName -Destination (Join-Path $script:WinVpnAssets $_.Name) -Unblock
     }
 }
 
 $srcLists = Join-Path $sourceRoot 'lists'
 if (Test-Path -LiteralPath $srcLists) {
-    Get-ChildItem -Path $srcLists -Filter '*.txt' | ForEach-Object {
+    Get-ChildItem -LiteralPath $srcLists -Filter '*.txt' | ForEach-Object {
         Copy-FileIfDifferent -Source $_.FullName -Destination (Join-Path $script:WinVpnLists $_.Name) -SkipExisting
     }
 }
@@ -155,8 +156,9 @@ if (Test-Path -LiteralPath $srcLists) {
 # 3. Скачивание и проверка SHA-256 бинарников sing-box, chroxy-core и wintun.dll
 Write-UiMessage '[3/6] Проверка и загрузка sing-box, chroxy-core и wintun.dll...'
 
-$tmpDir = Join-Path $env:TEMP ("chroxy-setup-" + [System.Guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
+$tmpBase = Get-ChroxyTempRoot
+$tmpDir = [System.IO.Path]::Combine($tmpBase, ('chroxy-setup-' + [System.Guid]::NewGuid().ToString('N')))
+[void][System.IO.Directory]::CreateDirectory($tmpDir)
 
 try {
     if ($needSingBox) {
@@ -215,7 +217,7 @@ try {
 
     $copiedRulesCount = 0
     if (Test-Path -LiteralPath $bundleRulesDir) {
-        Get-ChildItem -Path $bundleRulesDir -Filter '*.srs' -ErrorAction SilentlyContinue | ForEach-Object {
+        Get-ChildItem -LiteralPath $bundleRulesDir -Filter '*.srs' -ErrorAction SilentlyContinue | ForEach-Object {
             $dstSrs = Join-Path $script:WinVpnRules $_.Name
             $shouldCopy = -not (Test-Path -LiteralPath $dstSrs)
             if (-not $shouldCopy) {
@@ -234,8 +236,12 @@ try {
         }
     }
 } finally {
-    if (Test-Path -LiteralPath $tmpDir) {
-        Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
+    if ($tmpDir -and [System.IO.Directory]::Exists($tmpDir)) {
+        try {
+            [System.IO.Directory]::Delete($tmpDir, $true)
+        } catch {
+            Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 }
 

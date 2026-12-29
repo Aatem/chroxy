@@ -62,10 +62,89 @@ function Test-IsAdministrator {
 
 function Ensure-WinVpnDirectories {
     foreach ($dir in @($script:WinVpnRoot, $script:WinVpnBin, $script:WinVpnScripts, $script:WinVpnLists, $script:WinVpnRules, $script:WinVpnLogs, $script:WinVpnAssets)) {
-        if (-not (Test-Path -LiteralPath $dir)) {
-            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        if (-not [System.IO.Directory]::Exists($dir)) {
+            [void][System.IO.Directory]::CreateDirectory($dir)
         }
     }
+}
+
+function Test-WritableDirectory {
+    param([AllowNull()][string]$Path)
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $false }
+    $probe = [System.IO.Path]::Combine($Path, ('.chroxy-write-test-' + [System.Guid]::NewGuid().ToString('N')))
+    try {
+        [void][System.IO.Directory]::CreateDirectory($Path)
+        [System.IO.File]::WriteAllText($probe, '')
+        [System.IO.File]::Delete($probe)
+        return $true
+    } catch {
+        try {
+            if ([System.IO.File]::Exists($probe)) {
+                [System.IO.File]::Delete($probe)
+            }
+        } catch {
+            $null = $_
+        }
+        return $false
+    }
+}
+
+function Get-ChroxyTempRoot {
+    $isWin = ([System.IO.Path]::DirectorySeparatorChar -eq '\')
+    $candidates = New-Object 'System.Collections.Generic.List[string]'
+
+    if (-not [string]::IsNullOrWhiteSpace($script:WinVpnRoot) -and ($isWin -or ($script:WinVpnRoot -notmatch '^[A-Za-z]:\\'))) {
+        [void]$candidates.Add([System.IO.Path]::Combine($script:WinVpnRoot, 'tmp'))
+    }
+
+    if ($isWin) {
+        if (-not [string]::IsNullOrWhiteSpace($env:SystemRoot)) {
+            [void]$candidates.Add([System.IO.Path]::Combine($env:SystemRoot, 'Temp'))
+        }
+        try {
+            $localAppData = [Environment]::GetFolderPath('LocalApplicationData')
+            if (-not [string]::IsNullOrWhiteSpace($localAppData)) {
+                [void]$candidates.Add([System.IO.Path]::Combine($localAppData, 'Temp'))
+            }
+        } catch {
+            $null = $_
+        }
+    }
+
+    try {
+        $sysTmp = [System.IO.Path]::GetTempPath()
+        if (-not [string]::IsNullOrWhiteSpace($sysTmp)) {
+            [void]$candidates.Add($sysTmp.TrimEnd('\', '/'))
+        }
+    } catch {
+        $null = $_
+    }
+
+    foreach ($cand in $candidates) {
+        if (Test-WritableDirectory -Path $cand) {
+            return $cand
+        }
+    }
+
+    throw 'Не удалось найти доступный для записи временный каталог.'
+}
+
+function Repair-ProcessTempEnv {
+    if ([System.IO.Path]::DirectorySeparatorChar -ne '\') { return $null }
+
+    $tempVal = [string]$env:TEMP
+    $tmpVal = [string]$env:TMP
+    $tempBad = [string]::IsNullOrWhiteSpace($tempVal) -or ($tempVal -like '*~*') -or (-not [System.IO.Directory]::Exists($tempVal))
+    $tmpBad = [string]::IsNullOrWhiteSpace($tmpVal) -or ($tmpVal -like '*~*') -or (-not [System.IO.Directory]::Exists($tmpVal))
+
+    if (-not $tempBad -and -not $tmpBad) {
+        return $tempVal
+    }
+
+    $safeTemp = Get-ChroxyTempRoot
+    $env:TEMP = $safeTemp
+    $env:TMP = $safeTemp
+    return $safeTemp
 }
 
 function Write-Utf8NoBom {
@@ -73,9 +152,9 @@ function Write-Utf8NoBom {
         [Parameter(Mandatory = $true)][string]$Path,
         [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Content
     )
-    $parent = Split-Path -Parent $Path
-    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    $parent = [System.IO.Path]::GetDirectoryName($Path)
+    if ($parent -and -not [System.IO.Directory]::Exists($parent)) {
+        [void][System.IO.Directory]::CreateDirectory($parent)
     }
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($Path, $Content, $utf8NoBom)
@@ -335,9 +414,9 @@ function Download-FileVerified {
         [string]$UserAgent = "Chroxy/$($script:WinVpnVersion)"
     )
     Enable-TlsModern
-    $parent = Split-Path -Parent $Destination
-    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    $parent = [System.IO.Path]::GetDirectoryName($Destination)
+    if ($parent -and -not [System.IO.Directory]::Exists($parent)) {
+        [void][System.IO.Directory]::CreateDirectory($parent)
     }
     $tmp = "$Destination.tmp.$([System.Guid]::NewGuid().ToString('N'))"
     try {
