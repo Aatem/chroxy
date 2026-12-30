@@ -13,6 +13,11 @@ on:
         description: "Optional extra review focus"
         required: false
         type: string
+      model:
+        description: "OpenAI API model"
+        required: false
+        default: "gpt-5.5"
+        type: string
 
 permissions:
   contents: read
@@ -28,7 +33,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && github.actor == 'Aatem') ||
       (github.event_name == 'pull_request' && github.event.label.name == 'ai-review' && github.actor == 'Aatem')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Verify OPENAI_API_KEY secret is configured
         env:
@@ -55,52 +60,117 @@ jobs:
           PR_NUMBER: ${{ inputs.pr_number }}
         run: gh pr checkout "${PR_NUMBER}"
 
-      - name: Prepare review prompt
-        id: prep
+      - name: Run AI review (OpenAI Responses API)
+        id: review
         env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODEL: ${{ inputs.model || 'gpt-5.5' }}
           BASE_REF: ${{ github.base_ref }}
           PR_NUM_EVENT: ${{ github.event.pull_request.number }}
           PR_NUM_INPUT: ${{ inputs.pr_number }}
           FOCUS: ${{ inputs.focus }}
         run: |
-          PR_NUM="${PR_NUM_EVENT:-$PR_NUM_INPUT}"
-          echo "pr_number=${PR_NUM}" >> "${GITHUB_OUTPUT}"
-          if [ -n "${PR_NUM}" ] && [ -n "${BASE_REF}" ]; then
-            RANGE="origin/${BASE_REF}...HEAD"
-          elif [ -n "${PR_NUM}" ]; then
-            RANGE="origin/main...HEAD"
-          else
-            RANGE="HEAD~1..HEAD"
-          fi
-          cat > .codex-review-prompt.md <<EOF
-          Perform an independent read-only code review of git range \`${RANGE}\`.
-          Do not modify any files. Run \`git diff --stat ${RANGE}\` and \`git diff ${RANGE}\`.
-          Focus on correctness bugs, Go/Swift/PowerShell edge cases, VPN/Kill-Switch security,
-          secret leaks, and ensuring no local absolute paths are committed.
-          Respond concisely:
-          - start with a 1-2 line verdict (blockers or clean);
-          - list concrete findings with file, line, risk, and suggested fix;
-          - if no issues are found, state that explicitly.
-          EOF
-          if [ -n "${FOCUS}" ]; then
-            printf '\nExtra author focus: %s\n' "${FOCUS}" >> .codex-review-prompt.md
-          fi
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          import urllib.error
+          import urllib.request
+          from pathlib import Path
 
-      - name: Run Codex review
-        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1
-        with:
-          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
-          prompt-file: .codex-review-prompt.md
-          output-file: codex-review.md
-          permission-profile: ":read-only"
-          safety-strategy: drop-sudo
-          effort: medium
+          pr_num = (os.environ.get("PR_NUM_EVENT") or os.environ.get("PR_NUM_INPUT") or "").strip()
+          base_ref = (os.environ.get("BASE_REF") or "").strip()
+          focus = (os.environ.get("FOCUS") or "").strip()
+          model = (os.environ.get("MODEL") or "gpt-5.5").strip()
+          api_key = os.environ["OPENAI_API_KEY"]
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"pr_number={pr_num}\n")
+
+          if pr_num and base_ref:
+              git_range = f"origin/{base_ref}...HEAD"
+          elif pr_num:
+              git_range = "origin/main...HEAD"
+          else:
+              git_range = "HEAD~1..HEAD"
+
+          stat = subprocess.check_output(["git", "diff", "--stat", git_range], text=True, errors="replace")
+          diff = subprocess.check_output(["git", "diff", git_range], text=True, errors="replace")
+          max_chars = 120_000
+          truncated = ""
+          if len(diff) > max_chars:
+              diff = diff[:max_chars]
+              truncated = f"\n\n[Note: diff truncated to {max_chars} characters]"
+
+          instructions = (
+              "You are performing an independent read-only code review of repository changes. "
+              "Focus on correctness bugs, Go/Swift/PowerShell edge cases, VPN/Kill-Switch security, "
+              "secret leaks, and ensuring no local absolute paths are committed. "
+              "Respond concisely:\n"
+              "- start with a 1-2 line verdict (blockers or clean);\n"
+              "- list concrete findings with file, line, risk, and suggested fix;\n"
+              "- if no issues are found, state that explicitly."
+          )
+          user_input = f"Range: `{git_range}`\n\n### git diff --stat\n```\n{stat}\n```\n\n### git diff\n```diff\n{diff}\n```{truncated}"
+          if focus:
+              user_input += f"\n\nExtra author focus: {focus}"
+
+          def call_responses(include_reasoning: bool) -> dict:
+              payload = {
+                  "model": model,
+                  "instructions": instructions,
+                  "input": user_input,
+              }
+              if include_reasoning:
+                  payload["reasoning"] = {"effort": "medium"}
+              req = urllib.request.Request(
+                  "https://api.openai.com/v1/responses",
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={
+                      "Authorization": f"Bearer {api_key}",
+                      "Content-Type": "application/json",
+                  },
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=240) as resp:
+                  return json.loads(resp.read().decode("utf-8"))
+
+          try:
+              data = call_responses(include_reasoning=True)
+          except urllib.error.HTTPError as exc:
+              body = exc.read().decode("utf-8", errors="replace")
+              if exc.code == 400 and "reasoning" in body.lower():
+                  data = call_responses(include_reasoning=False)
+              else:
+                  print(f"OpenAI API HTTP {exc.code}: {body}", file=sys.stderr)
+                  sys.exit(1)
+
+          text = data.get("output_text")
+          if not text:
+              parts = []
+              for item in data.get("output") or []:
+                  for content in item.get("content") or []:
+                      if content.get("type") in ("output_text", "text") and content.get("text"):
+                          parts.append(content["text"])
+              text = "\n\n".join(parts).strip()
+
+          if not text:
+              print("Empty response from OpenAI API", file=sys.stderr)
+              sys.exit(1)
+
+          usage = data.get("usage") or {}
+          meta = f"\n\n---\n_Model: `{model}` · range: `{git_range}` · tokens: in={usage.get('input_tokens', '?')}, out={usage.get('output_tokens', '?')}_\n"
+          result = text.strip() + meta
+          Path("codex-review.md").write_text(result, encoding="utf-8")
+          print(result)
+          PY
 
       - name: Publish review summary and PR comment
         if: always() && hashFiles('codex-review.md') != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUM: ${{ steps.prep.outputs.pr_number }}
+          PR_NUM: ${{ steps.review.outputs.pr_number }}
         run: |
           {
             echo "### Codex PR Review"
