@@ -1,0 +1,90 @@
+name: Weekly Drift Check
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  drift-check:
+    name: Check upstream sing-box, OpenSSL, and strongSwan versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare pinned upstream versions
+        id: drift
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          def gh_json(endpoint: str):
+              out = subprocess.check_output(["gh", "api", endpoint], text=True)
+              return json.loads(out)
+
+          spec = json.loads(Path("shared/spec.json").read_text(encoding="utf-8"))
+          build_mac = Path("build/build-mac.py").read_text(encoding="utf-8")
+          openssl_m = re.search(r'^OPENSSL_VER\s*=\s*"([^"]+)"', build_mac, re.M)
+          strongswan_m = re.search(r'^STRONGSWAN_VER\s*=\s*"([^"]+)"', build_mac, re.M)
+
+          pinned = {
+              "sing-box": spec["sing_box_version"],
+              "openssl (3.5.x)": openssl_m.group(1) if openssl_m else "unknown",
+              "strongswan": strongswan_m.group(1) if strongswan_m else "unknown",
+          }
+          latest_sb = gh_json("repos/SagerNet/sing-box/releases/latest")["tag_name"].lstrip("v")
+          ossl_rels = gh_json("repos/openssl/openssl/releases?per_page=15")
+          latest_ossl = next(
+              (r["tag_name"].removeprefix("openssl-") for r in ossl_rels if r["tag_name"].startswith("openssl-3.5.")),
+              "unknown",
+          )
+          latest_ss = gh_json("repos/strongswan/strongswan/releases/latest")["tag_name"].lstrip("v")
+          latest = {
+              "sing-box": latest_sb,
+              "openssl (3.5.x)": latest_ossl,
+              "strongswan": latest_ss,
+          }
+
+          lines = ["| Dependency | Pinned | Latest | Status |", "|---|---|---|---|"]
+          drifted = False
+          for name in pinned:
+              p_ver, l_ver = pinned[name], latest[name]
+              if l_ver != "unknown" and p_ver != l_ver:
+                  status = "update available"
+                  drifted = True
+              else:
+                  status = "up to date"
+              lines.append(f"| `{name}` | `{p_ver}` | `{l_ver}` | {status} |")
+
+          report = "\n".join(lines) + "\n"
+          Path("/tmp/drift-report.md").write_text(report, encoding="utf-8")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+              fh.write("### Upstream dependency drift check\n\n" + report)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"drifted={'true' if drifted else 'false'}\n")
+          PY
+
+      - name: Create or update drift issue
+        if: steps.drift.outputs.drifted == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="[drift-check] Upstream dependency updates available"
+          EXISTING=$(gh issue list --state open --search '"[drift-check]" in:title' --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh issue edit "$EXISTING" --body-file /tmp/drift-report.md
+          else
+            gh issue create --title "$TITLE" --body-file /tmp/drift-report.md
+          fi
