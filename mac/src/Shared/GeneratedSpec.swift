@@ -5,7 +5,7 @@ import Foundation
 enum ChroxySpec {
     static let appName = "Chroxy"
     static let appVersion = "1.3"
-    static let singBoxVersion = "1.14.9"
+    static let singBoxVersion = "1.14.12"
     static let githubRepo = "Aatem/chroxy"
     static let subscriptionReferralUrl = "https://telegram.me/bulba_vpn_bot/app?startapp=ref_jqgu3vr4"
     static let workVpnHostDefault = ""

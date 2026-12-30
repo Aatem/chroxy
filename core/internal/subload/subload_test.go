@@ -20,7 +20,7 @@ func testSpec(t *testing.T) *spec.Spec {
 	s, err := spec.Load([]byte(`{
 		"app_name": "Chroxy",
 		"app_version": "1.2",
-		"sing_box_version": "1.14.9",
+		"sing_box_version": "1.14.12",
 		"reserved_outbound_tags": ["direct-out", "VPN", "VPN-auto"],
 		"default_exclude_node_regex": "(?i)(info)"
 	}`))

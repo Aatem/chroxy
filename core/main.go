@@ -106,7 +106,7 @@ func printUsage(w io.Writer, s *spec.Spec) {
 	fmt.Fprintln(w, "  version              Вывести версию приложения и sing-box")
 	fmt.Fprintln(w, "  parse-sub            Разобрать подписку (URI / base64 / Clash YAML)")
 	fmt.Fprintln(w, "  load-sub             Скачать подписку (с UA-фолбэком, кэшем и TCP RTT пингом)")
-	fmt.Fprintln(w, "  build-config         Собрать конфиг sing-box 1.14.9 для macOS/Windows")
+	fmt.Fprintln(w, "  build-config         Собрать конфиг sing-box 1.14.12 для macOS/Windows")
 	fmt.Fprintln(w, "  filter-top-nodes     Отфильтровать и выбрать топ-N быстрых узлов")
 	fmt.Fprintln(w, "  clash-groups         Разобрать группы /proxies (VPN, AI, 5 ИИ-селекторов)")
 	fmt.Fprintln(w, "  sanitize-diag        Обезличить диагностические логи (URI, Bearer, URL)")

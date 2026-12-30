@@ -24,7 +24,7 @@ func loadTestSpec(t *testing.T) *spec.Spec {
 func TestSpecLoadAndRegexes(t *testing.T) {
 	s := loadTestSpec(t)
 
-	if s.AppName != "Chroxy" || s.AppVersion != "1.3" || s.SingBoxVersion != "1.14.9" || s.GithubRepo != "Aatem/chroxy" {
+	if s.AppName != "Chroxy" || s.AppVersion != "1.3" || s.SingBoxVersion != "1.14.12" || s.GithubRepo != "Aatem/chroxy" {
 		t.Fatalf("unexpected header fields: %+v", s)
 	}
 	if len(s.ReservedOutboundTags) != 10 {

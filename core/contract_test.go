@@ -34,7 +34,7 @@ func findSingBox(t *testing.T) string {
 		candidates = append(candidates, envBin)
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		candidates = append(candidates, filepath.Join(home, "Library", "Caches", "chroxy-build", "mac", "sing-box-1.14.9-macos13-arm64", "sing-box"))
+		candidates = append(candidates, filepath.Join(home, "Library", "Caches", "chroxy-build", "mac", "sing-box-1.14.12-macos13-arm64", "sing-box"))
 	}
 	candidates = append(candidates, "/opt/homebrew/opt/sing-box/bin/sing-box")
 	if lp, err := exec.LookPath("sing-box"); err == nil {
@@ -65,7 +65,7 @@ func TestCLIVersion(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &got); err != nil {
 		t.Fatalf("invalid json: %v\n%s", err, out)
 	}
-	if got["app_name"] != "Chroxy" || got["app_version"] != "1.3" || got["sing_box_version"] != "1.14.9" {
+	if got["app_name"] != "Chroxy" || got["app_version"] != "1.3" || got["sing_box_version"] != "1.14.12" {
 		t.Fatalf("unexpected version payload: %+v", got)
 	}
 }
@@ -233,7 +233,7 @@ func TestBuildConfigAndSingBoxCheck(t *testing.T) {
 	if err := os.MkdirAll(rulesDir, 0o755); err != nil {
 		t.Fatalf("mkdir rules: %v", err)
 	}
-	// Compile real binary .srs rule-sets with sing-box 1.14.9
+	// Compile real binary .srs rule-sets with sing-box 1.14.12
 	compileDummySRS(t, sbBin, rulesDir, "ru-only", []string{"gosuslugi.ru", "nalog.ru"})
 	compileDummySRS(t, sbBin, rulesDir, "ai", []string{"mistral.ai"})
 	compileDummySRS(t, sbBin, rulesDir, "ru-blocked-all", []string{"blocked.example.org"})
@@ -445,7 +445,7 @@ func TestBuildConfigAndSingBoxCheck(t *testing.T) {
 				}
 			}
 
-			// Validate with real sing-box 1.14.9 check!
+			// Validate with real sing-box 1.14.12 check!
 			cmd := exec.Command(sbBin, "check", "-c", cfgOutPath)
 			chkOut, err := cmd.CombinedOutput()
 			if err != nil {

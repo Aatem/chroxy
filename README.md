@@ -1,6 +1,6 @@
 # Chroxy v1.3
 
-Автономный split-tunnel VPN-клиент для **macOS (Apple Silicon)** и **Windows 10/11** на базе [`sing-box`](https://github.com/SagerNet/sing-box) (`1.14.9`) и общего Go-ядра `chroxy-core`.
+Автономный split-tunnel VPN-клиент для **macOS (Apple Silicon)** и **Windows 10/11** на базе [`sing-box`](https://github.com/SagerNet/sing-box) (`1.14.12`) и общего Go-ядра `chroxy-core`.
 
 Chroxy работает в фоне после однократной настройки и автоматически разделяет трафик:
 1. **Напрямую** — российские сервисы (`ru-only`), банки, Госуслуги, локальная сеть, заданные домены и программы (`direct-apps.txt`).

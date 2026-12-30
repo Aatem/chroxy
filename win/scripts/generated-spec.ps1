@@ -2,7 +2,7 @@
 # Не редактируйте этот файл вручную.
 
 $script:WinVpnVersion = '1.3'
-$script:SingBoxVersion = '1.14.9'
+$script:SingBoxVersion = '1.14.12'
 $script:GithubRepo = 'Aatem/chroxy'
 $script:SubscriptionReferralUrl = 'https://telegram.me/bulba_vpn_bot/app?startapp=ref_jqgu3vr4'
 $script:WorkVpnHost = ''
@@ -13,12 +13,12 @@ $script:AiBlockedCidrsV4 = @('153.61.224.0/22', '160.79.104.0/21', '172.217.115.
 $script:AiBlockedCidrsV6 = @('2607:6bc0::/48', '2600:1900:4245:200::/128', '2600:1900:4240:200::/128')
 $script:SingBoxDownloads = @{
     'amd64' = @{
-        Url    = 'https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-windows-amd64.zip'
-        Sha256 = '51fe912f6b357aca1863a747e9e521603c922fdc1557eecbef5f1271186c76f1'
+        Url    = 'https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box-1.14.12-windows-amd64.zip'
+        Sha256 = '9ac21f14aa2b5e7c9f93109959403fcdbce16932af774e134c34f0ee0da89a47'
     }
     'arm64' = @{
-        Url    = 'https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-windows-arm64.zip'
-        Sha256 = '6b7e7f617d02b80d62ea6c8feac940cfa476fd6c3006d75365caa38014a07d2d'
+        Url    = 'https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box-1.14.12-windows-arm64.zip'
+        Sha256 = '06d435793cb06700ce52d8bcc09afbe8107265fc7e7ff733d612bc20720273ee'
     }
 }
 $script:WintunUrl = 'https://www.wintun.net/builds/wintun-0.14.1.zip'

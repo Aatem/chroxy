@@ -53,15 +53,15 @@ ZIP_OUT = DIST_DIR / "Chroxy.zip"
 SPEC = load_spec()
 SING_BOX_VER = SPEC["sing_box_version"]
 SING_BOX_SRC_URL = f"https://github.com/SagerNet/sing-box/archive/refs/tags/v{SING_BOX_VER}.tar.gz"
-SING_BOX_SRC_SHA256 = "0ab5b568826632ee4e38354b269bf30d6737ac20639c48da03d4bc8c191beef3"
+SING_BOX_SRC_SHA256 = "ea288734cd179247ddf340053c51f67b3cab3fec9ef0cd5cc7a4ab16d81f2c12"
 
-OPENSSL_VER = "3.5.0"
+OPENSSL_VER = "3.5.10"
 OPENSSL_URL = f"https://github.com/openssl/openssl/releases/download/openssl-{OPENSSL_VER}/openssl-{OPENSSL_VER}.tar.gz"
-OPENSSL_SHA256 = "344d0a79f1a9b08029b0744e2cc401a43f9c90acd1044d09a530b4885a8e9fc0"
+OPENSSL_SHA256 = "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
 
-STRONGSWAN_VER = "6.1.0"
+STRONGSWAN_VER = "6.2.0"
 STRONGSWAN_URL = f"https://download.strongswan.org/strongswan-{STRONGSWAN_VER}.tar.bz2"
-STRONGSWAN_SHA256 = "fe6c97481298767213cfc2e9a1da29fdd8018d481ff4cb9cf0283099654f20d4"
+STRONGSWAN_SHA256 = "d67e527b9d5c4293e5f018e58736e2617f51a2c1761665ca1b6ff34cf3a0421c"
 
 
 def _safe_extract_tar(tf: tarfile.TarFile, dest: Path) -> None:

@@ -2,7 +2,7 @@
   "app_name": "Chroxy",
   "app_version": "1.3",
   "bundle_id": "com.chroxy.app",
-  "sing_box_version": "1.14.9",
+  "sing_box_version": "1.14.12",
   "github_repo": "Aatem/chroxy",
   "subscription_referral_url": "https://telegram.me/bulba_vpn_bot/app?startapp=ref_jqgu3vr4",
   "work_vpn_host_default": "",
@@ -229,12 +229,12 @@
   ],
   "windows_downloads": {
     "sing_box_amd64": {
-      "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-windows-amd64.zip",
-      "sha256": "51fe912f6b357aca1863a747e9e521603c922fdc1557eecbef5f1271186c76f1"
+      "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box-1.14.12-windows-amd64.zip",
+      "sha256": "9ac21f14aa2b5e7c9f93109959403fcdbce16932af774e134c34f0ee0da89a47"
     },
     "sing_box_arm64": {
-      "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-windows-arm64.zip",
-      "sha256": "6b7e7f617d02b80d62ea6c8feac940cfa476fd6c3006d75365caa38014a07d2d"
+      "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box-1.14.12-windows-arm64.zip",
+      "sha256": "06d435793cb06700ce52d8bcc09afbe8107265fc7e7ff733d612bc20720273ee"
     },
     "wintun": {
       "url": "https://www.wintun.net/builds/wintun-0.14.1.zip",

@@ -372,7 +372,7 @@ func makeAiSelector(tag, defaultTag string, allTags []string) map[string]any {
 	}
 }
 
-// Build generates a complete, valid sing-box 1.14.9 configuration JSON object.
+// Build generates a complete, valid sing-box 1.14.12 configuration JSON object.
 func Build(ctx context.Context, s *spec.Spec, req BuildRequest) (*BuildOutput, error) {
 	platform := normalizePlatform(req.Platform)
 	st := req.Settings

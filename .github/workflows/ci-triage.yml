@@ -1,0 +1,159 @@
+name: CI Failure Triage
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Failed workflow run ID (leave blank to inspect the latest failed CI run)"
+        required: false
+        type: string
+      model:
+        description: "OpenAI API model"
+        required: false
+        default: "gpt-5.4-mini"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  triage:
+    if: github.actor == 'Aatem'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify OPENAI_API_KEY secret is configured
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -z "${OPENAI_API_KEY}" ]; then
+            {
+              echo "### CI Failure Triage skipped"
+              echo "Add the \`OPENAI_API_KEY\` secret under Settings -> Secrets and variables -> Actions."
+            } >> "${GITHUB_STEP_SUMMARY}"
+            echo "Missing OPENAI_API_KEY repository secret." >&2
+            exit 1
+          fi
+
+      - name: Analyze failed CI log (OpenAI Responses API)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          RUN_ID_INPUT: ${{ inputs.run_id }}
+          MODEL: ${{ inputs.model || 'gpt-5.4-mini' }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          import urllib.error
+          import urllib.request
+
+          repo = os.environ["REPO"]
+          run_id = (os.environ.get("RUN_ID_INPUT") or "").strip()
+          model = (os.environ.get("MODEL") or "gpt-5.4-mini").strip()
+          api_key = os.environ["OPENAI_API_KEY"]
+
+          if not run_id:
+              out = subprocess.check_output(
+                  [
+                      "gh",
+                      "run",
+                      "list",
+                      "-R",
+                      repo,
+                      "--workflow",
+                      "CI",
+                      "--status",
+                      "failure",
+                      "--limit",
+                      "1",
+                      "--json",
+                      "databaseId,headSha,displayTitle,url",
+                  ],
+                  text=True,
+              )
+              runs = json.loads(out)
+              if not runs:
+                  msg = "No failed CI runs found.\n"
+                  with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+                      fh.write(f"### CI Failure Triage\n\n{msg}")
+                  print(msg)
+                  sys.exit(0)
+              run_id = str(runs[0]["databaseId"])
+
+          log_text = subprocess.check_output(
+              ["gh", "run", "view", run_id, "-R", repo, "--log-failed"],
+              text=True,
+              errors="replace",
+          )
+          max_chars = 60_000
+          truncated = ""
+          if len(log_text) > max_chars:
+              log_text = log_text[-max_chars:]
+              truncated = f"\n[Note: truncated to the last {max_chars} characters]\n"
+
+          instructions = (
+              "You triage failed CI runs. Respond concisely in plain, calm English:\n"
+              "- state the root cause in 1-2 lines;\n"
+              "- cite the exact step, file/test, and error message;\n"
+              "- propose a short step-by-step fix plan."
+          )
+          user_input = f"Repository: `{repo}`, run ID: `{run_id}`{truncated}\n\n### --log-failed\n```\n{log_text}\n```"
+
+          def call_responses(include_reasoning: bool) -> dict:
+              payload = {
+                  "model": model,
+                  "instructions": instructions,
+                  "input": user_input,
+              }
+              if include_reasoning:
+                  payload["reasoning"] = {"effort": "low"}
+              req = urllib.request.Request(
+                  "https://api.openai.com/v1/responses",
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={
+                      "Authorization": f"Bearer {api_key}",
+                      "Content-Type": "application/json",
+                  },
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=180) as resp:
+                  return json.loads(resp.read().decode("utf-8"))
+
+          try:
+              data = call_responses(include_reasoning=True)
+          except urllib.error.HTTPError as exc:
+              body = exc.read().decode("utf-8", errors="replace")
+              if exc.code == 400 and "reasoning" in body.lower():
+                  data = call_responses(include_reasoning=False)
+              else:
+                  print(f"OpenAI API HTTP {exc.code}: {body}", file=sys.stderr)
+                  sys.exit(1)
+
+          text = data.get("output_text")
+          if not text:
+              parts = []
+              for item in data.get("output") or []:
+                  for content in item.get("content") or []:
+                      if content.get("type") in ("output_text", "text") and content.get("text"):
+                          parts.append(content["text"])
+              text = "\n\n".join(parts).strip()
+
+          if not text:
+              print("Empty response from OpenAI API", file=sys.stderr)
+              sys.exit(1)
+
+          usage = data.get("usage") or {}
+          summary = (
+              f"### CI Failure Triage (run `{run_id}`)\n\n"
+              f"{text.strip()}\n\n---\n"
+              f"_Model: `{model}` · tokens: in={usage.get('input_tokens', '?')}, out={usage.get('output_tokens', '?')}_\n"
+          )
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+              fh.write(summary)
+          print(summary)
+          PY

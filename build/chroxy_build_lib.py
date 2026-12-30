@@ -163,7 +163,7 @@ def ensure_rule_sets(spec: dict, *, force_refresh: bool = False) -> dict[str, Pa
 
 
 def find_local_sing_box(spec: dict | None = None) -> Path | None:
-    """Находит локальный sing-box (предпочитает кэшированный 1.14.9, затем Homebrew / PATH)."""
+    """Находит локальный sing-box (предпочитает кэшированный 1.14.12, затем Homebrew / PATH)."""
     ver = (spec or load_spec())["sing_box_version"]
     candidates = [
         MAC_CACHE_DIR / f"sing-box-{ver}-macos13-arm64" / "sing-box",
