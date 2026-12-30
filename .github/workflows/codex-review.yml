@@ -1,0 +1,112 @@
+name: Codex PR Review
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number to review (leave empty to review HEAD~1..HEAD)"
+        required: false
+        type: string
+      focus:
+        description: "Optional extra review focus"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: codex-review-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.actor == 'Aatem') ||
+      (github.event_name == 'pull_request' && github.event.label.name == 'ai-review' && github.actor == 'Aatem')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Verify OPENAI_API_KEY secret is configured
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -z "${OPENAI_API_KEY}" ]; then
+            {
+              echo "### Codex PR Review skipped"
+              echo "Add \`OPENAI_API_KEY\` in Settings -> Secrets and variables -> Actions."
+            } >> "${GITHUB_STEP_SUMMARY}"
+            echo "Missing OPENAI_API_KEY repository secret." >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Checkout target PR (workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch' && inputs.pr_number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: gh pr checkout "${PR_NUMBER}"
+
+      - name: Prepare review prompt
+        id: prep
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_NUM_EVENT: ${{ github.event.pull_request.number }}
+          PR_NUM_INPUT: ${{ inputs.pr_number }}
+          FOCUS: ${{ inputs.focus }}
+        run: |
+          PR_NUM="${PR_NUM_EVENT:-$PR_NUM_INPUT}"
+          echo "pr_number=${PR_NUM}" >> "${GITHUB_OUTPUT}"
+          if [ -n "${PR_NUM}" ] && [ -n "${BASE_REF}" ]; then
+            RANGE="origin/${BASE_REF}...HEAD"
+          elif [ -n "${PR_NUM}" ]; then
+            RANGE="origin/main...HEAD"
+          else
+            RANGE="HEAD~1..HEAD"
+          fi
+          cat > .codex-review-prompt.md <<EOF
+          Perform an independent read-only code review of git range \`${RANGE}\`.
+          Do not modify any files. Run \`git diff --stat ${RANGE}\` and \`git diff ${RANGE}\`.
+          Focus on correctness bugs, Go/Swift/PowerShell edge cases, VPN/Kill-Switch security,
+          secret leaks, and ensuring no local absolute paths are committed.
+          Respond concisely:
+          - start with a 1-2 line verdict (blockers or clean);
+          - list concrete findings with file, line, risk, and suggested fix;
+          - if no issues are found, state that explicitly.
+          EOF
+          if [ -n "${FOCUS}" ]; then
+            printf '\nExtra author focus: %s\n' "${FOCUS}" >> .codex-review-prompt.md
+          fi
+
+      - name: Run Codex review
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt-file: .codex-review-prompt.md
+          output-file: codex-review.md
+          permission-profile: ":read-only"
+          safety-strategy: drop-sudo
+          effort: medium
+
+      - name: Publish review summary and PR comment
+        if: always() && hashFiles('codex-review.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUM: ${{ steps.prep.outputs.pr_number }}
+        run: |
+          {
+            echo "### Codex PR Review"
+            echo ""
+            cat codex-review.md
+          } >> "${GITHUB_STEP_SUMMARY}"
+          if [ -n "${PR_NUM}" ]; then
+            gh pr comment "${PR_NUM}" --body-file codex-review.md
+          fi
